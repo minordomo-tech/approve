@@ -1,0 +1,17 @@
+# A push here only asks main's Pages workflow to run: that one checks this branch's whole history before it publishes the lists.
+name: Publish the lists
+
+on:
+  push:
+    branches: [lists]
+
+permissions:
+  actions: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yaml --repo "$GITHUB_REPOSITORY" --ref main
