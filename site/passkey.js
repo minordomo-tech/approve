@@ -33,9 +33,10 @@ export async function createPasskey(options) {
 // `challenge` is the page's own, base64url, never the server's.
 export async function usePasskey(options, challenge) {
     const credential = await navigator.credentials.get({
+        // only these from the server: an extension or hint it chose never reaches the passkey
         publicKey: {
-            ...options,
             challenge: toBytes(challenge),
+            timeout: options.timeout,
             allowCredentials: descriptors(options.allowCredentials),
             rpId: 'approve.minordomo.es',
             userVerification: 'required',

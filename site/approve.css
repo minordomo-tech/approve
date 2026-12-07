@@ -46,3 +46,8 @@
         padding: var(--k-space-5);
     }
 }
+
+.approve__logo {
+    width: 32px;
+    height: 32px;
+}

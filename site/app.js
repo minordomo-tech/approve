@@ -32,7 +32,12 @@ function shown(tag, heading, ...children) {
 
 const hint = (text) => h('p', { className: 'k-hint', textContent: text });
 const link = (text, href, primary) => h('a', { className: primary ? 'k-btn k-btn--primary' : 'k-btn', href, textContent: text });
-const nothing = () => card(strings.nothing);
+// Until the server says the link is live: the logo, and nothing that tells an outsider what this page is.
+function bare(...children) {
+    main.replaceChildren(h('section', { className: 'approve__card k-card' }, h('img', { className: 'approve__logo', src: '/img/logo.svg', alt: '' }), ...children));
+}
+
+const nothing = () => bare(h('p', { className: 'approve__title', textContent: strings.nothing }));
 
 function alert() {
     const element = h('p', { className: 'k-error', id: 'approve-error', role: 'alert', hidden: true });
@@ -79,12 +84,12 @@ function device(agent) {
 
 async function register(grant) {
     const message = alert();
-    card(r.title, hint(r.checking), message);
+    bare(message);
     let offered;
     try {
         offered = await api('/api/v1/approve/register/options', { grant });
     } catch (e) {
-        return e.status === 400 || e.status === 422 ? gone() : message.say(strings.failed(r.checkingWhat, e.message));
+        return e.status === 400 || e.status === 422 ? nothing() : message.say(strings.failed(strings.loadingWhat, e.message));
     }
     const name = h('input', { className: 'k-input', type: 'text', id: 'name', name: 'name', required: true, maxLength: 40, value: device(navigator.userAgent) });
     name.setAttribute('aria-describedby', 'name-hint approve-error');
@@ -112,24 +117,20 @@ async function create(grant, offered, input, button, message) {
             card(r.doneTitle, h('p', { textContent: r.doneBody(named) }), link(r.toPanel, `${ADMIN}/updates/approval-passkeys`, true));
         } catch (e) {
             if (notUsed(e)) message.say(r.notUsed);
-            else if (e.status === 400) gone();
+            else if (e.status === 400) nothing();
             else message.say(strings.failed(r.creatingWhat, e.message));
         }
     });
 }
 
-function gone() {
-    card(r.goneTitle, h('p', { textContent: r.goneBody }), link(r.toPanel, `${ADMIN}/updates/approval-passkeys`));
-}
-
 async function approve(token) {
     const message = alert();
-    card(i.heading, hint(i.checking), message);
+    bare(message);
     let asked;
     try {
         asked = await api('/api/v1/approve/item/options', { token });
     } catch (e) {
-        return e.status === 404 || e.status === 422 ? nothing() : message.say(strings.failed(i.checkingWhat, e.message));
+        return e.status === 404 || e.status === 422 ? nothing() : message.say(strings.failed(strings.loadingWhat, e.message));
     }
     const { payload } = asked;
     let lists;
