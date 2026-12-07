@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+import { canonical, challenge, facts, refusal } from '../site/check.js';
+import { strings } from '../site/strings.js';
+
+const vectors = JSON.parse(readFileSync(new URL('./vectors.json', import.meta.url))).payloads;
+const s = strings.check;
+const CORE = { kind: 'core', version: '0.20.0', sha256: 'a'.repeat(64) };
+const FIRMWARE = { kind: 'firmware', fw_kind: 'shelly', model: 'Plus1PM', version: '1.7.1', hash: `sha256:${'b'.repeat(64)}` };
+const MANIFEST = { kind: 'manifest', user_id: 'u', sha256: 'c'.repeat(64), previous_sha256: 'd'.repeat(64) };
+const LISTS = { core: { '0.20.0': 'a'.repeat(64) }, firmware: { shelly: { Plus1PM: { '1.7.1': `sha256:${'b'.repeat(64)}` } } } };
+
+for (const vector of vectors) {
+    test(`canonical and challenge as core builds them: ${vector.canonical.slice(0, 40)}`, async () => {
+        assert.equal(canonical(vector.payload), vector.canonical);
+        assert.equal(await challenge(vector.payload), vector.challenge);
+    });
+}
+
+for (const [name, payload] of [['number', { kind: 'core', version: 1 }], ['array', ['kind']], ['lone surrogate', { kind: '\ud800' }], ['null', null]]) {
+    test(`canonical refuses what core refuses: ${name}`, () => {
+        assert.throws(() => canonical(payload), TypeError);
+    });
+}
+
+for (const [name, payload, lists, expected] of [
+    ['core listed', CORE, LISTS, null],
+    ['core rollback listed', { ...CORE, from: '0.21.0' }, LISTS, null],
+    ['core not listed', { ...CORE, version: '0.21.0' }, LISTS, s.notListed('core 0.21.0')],
+    ['core with another hash', { ...CORE, sha256: 'e'.repeat(64) }, LISTS, s.otherHash('core 0.20.0')],
+    ['core named as an inherited key', { ...CORE, version: 'constructor' }, LISTS, s.notListed('core constructor')],
+    ['firmware listed', FIRMWARE, LISTS, null],
+    ['firmware with another hash', { ...FIRMWARE, hash: `sha512:${'b'.repeat(128)}` }, LISTS, s.otherHash('shelly firmware 1.7.1 for Plus1PM')],
+    ['firmware of an unlisted model', { ...FIRMWARE, model: 'Pro4PM' }, LISTS, s.notListed('shelly firmware 1.7.1 for Pro4PM')],
+    ['firmware through an inherited key', { ...FIRMWARE, model: 'constructor', version: 'name' }, LISTS, s.notListed('shelly firmware name for constructor')],
+    ['manifest', MANIFEST, LISTS, null],
+    ['manifest with a bad hash', { ...MANIFEST, sha256: 'C'.repeat(64) }, LISTS, s.badHash],
+    ['an unknown kind', { kind: 'other', version: '1' }, LISTS, s.unknownKind],
+    ['a field it does not show', { ...CORE, note: 'x' }, LISTS, s.unknownFields],
+    ['a field missing', { kind: 'core', version: '0.20.0' }, LISTS, s.unknownFields],
+    ['no list loaded', CORE, {}, s.notListed('core 0.20.0')],
+]) {
+    test(`refusal: ${name}`, async () => {
+        assert.equal(await refusal(payload, await challenge(payload), lists), expected);
+    });
+}
+
+test('refusal: a challenge other than its own item’s', async () => {
+    assert.equal(await refusal(CORE, await challenge({ ...CORE, version: '0.19.0' }), LISTS), s.otherChallenge);
+});
+
+test('facts: a manifest shows the digits to compare first', () => {
+    assert.deepEqual(facts(MANIFEST)[1], [s.compare(20), 'c'.repeat(20)]);
+});
+
+test('facts: a rollback shows what it leaves', () => {
+    assert.deepEqual(facts({ ...CORE, from: '0.21.0' }).at(-1), [s.from, '0.21.0']);
+});
