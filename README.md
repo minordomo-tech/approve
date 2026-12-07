@@ -5,15 +5,20 @@ approval passkey, what the houses install. The page itself builds what the passk
 Before it offers to sign, it checks that what is shown is what is signed, and that the
 item's hash is on lists the update server cannot write.
 
-| Path | What it is |
+| Where | What it is |
 |---|---|
 | `site/` | The page, served as it is: no build step and no script from another origin. |
-| `site/h/c.json` | `{"<core version>": "<sha256 of the wheel>"}`, appended to by minordomo-core's release. |
-| `site/h/f.json` | `{fw_kind: {model: {version: "sha256:…" or "sha512:…"}}}`, appended to by minordomo-vps's CI from the vendors' indexes. |
+| branch `lists`, `h/c.json` | `{"<core version>": "<sha256 of the wheel>"}`, appended to by minordomo-core's release. Served at `/h/c.json`. |
+| branch `lists`, `h/f.json` | `{fw_kind: {model: {version: "sha256:…" or "sha512:…"}}}`, appended to by minordomo-vps's CI from the vendors' indexes. Served at `/h/f.json`. |
+| `writers` | The two writers' deploy keys, which sign their commits on `lists`. |
 | `site/kit/` | The panels' CSS, from `@minordomo-tech/operator-ui`. |
 | `tests/vectors.json` | minordomo-core's canonical payloads, which the page must build byte for byte. |
 
-The lists only grow: `tests/only_grow.mjs` fails a change that drops an entry or changes
-its hash. Only CI writes to them, each list with a deploy key of its own.
+`main` takes nothing but a PR with its check green, from anyone, so a writer's key never
+changes the page, and Pages deploys only from `main`. Neither branch can be deleted or force-pushed, by
+anyone. Before every deploy, `tests/verify_lists.mjs` walks `lists` from its first commit:
+each commit changes one list, only adds to it, and is signed with that list's writer's
+deploy key (`git commit -S` with `gpg.format ssh`), so one writer cannot write the other's
+list. Pages publishes the commit it verified.
 
 `node --test tests/*.test.js` runs the tests.

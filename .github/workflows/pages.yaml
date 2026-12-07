@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  # the lists branch's own workflow asks for a run after each push there
   workflow_dispatch:
 
 permissions:
@@ -17,22 +18,27 @@ jobs:
   check:
     name: Check the page and the lists
     runs-on: ubuntu-latest
+    outputs:
+      lists: ${{ steps.lists.outputs.commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
 
       - name: The page builds what core checks
         run: node --test tests/*.test.js
 
-      - name: The lists only grow
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-        run: node tests/only_grow.mjs "$BASE"
+      - name: Fetch the lists
+        id: lists
+        run: |
+          git fetch -q --no-tags origin lists
+          echo "commit=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Each list only grows, written by its writer alone
+        run: node tests/verify_lists.mjs "${{ steps.lists.outputs.commit }}"
 
   deploy:
-    name: Publish site/
+    name: Publish site/ and the lists
     needs: check
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -46,6 +52,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # the commit the check verified, not whatever the branch holds by now
+      - name: Put the lists in site/h/
+        env:
+          LISTS: ${{ needs.check.outputs.lists }}
+        run: |
+          git fetch -q --no-tags origin "$LISTS"
+          mkdir -p site/h
+          git show "$LISTS:h/c.json" > site/h/c.json
+          git show "$LISTS:h/f.json" > site/h/f.json
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
