@@ -1,0 +1,49 @@
+/* The operator tools' kit, @minordomo-tech/operator-ui: its tokens. */
+
+:root {
+    --k-bg: #111112;
+    --k-surface-1: #1c1c1e;
+    --k-surface-2: #2c2c2e;
+    --k-surface-3: #3a3a3c;
+    --k-control-border: #7c7c80;
+
+    --k-text-1: #f5f5f7;
+    --k-text-2: #aeaeb2;
+    /* never on surface 2 */
+    --k-text-3: #8e8e93;
+
+    --k-accent: #6da3d7;
+    --k-accent-hover: #8ab8e3;
+    --k-on-accent: #111112;
+    --k-info: #64d2ff;
+    --k-ok: #30d158;
+    --k-warn: #ffd60a;
+    --k-danger: #ff6961;
+    --k-danger-fill: #b3261e;
+    --k-on-danger-fill: #ffffff;
+    --k-info-tint: rgba(100, 210, 255, 0.16);
+    --k-ok-tint: rgba(48, 209, 88, 0.16);
+    --k-warn-tint: rgba(255, 214, 10, 0.16);
+    --k-danger-tint: rgba(255, 105, 97, 0.16);
+
+    --k-radius-control: 6px;
+    --k-radius-card: 10px;
+    --k-radius-dialog: 14px;
+    --k-radius-pill: 999px;
+
+    --k-space-1: 4px;
+    --k-space-2: 8px;
+    --k-space-3: 12px;
+    --k-space-4: 16px;
+    --k-space-5: 24px;
+    --k-space-6: 32px;
+    --k-space-7: 48px;
+
+    --k-control-height: 44px;
+    --k-shell-height: 64px;
+    --k-content-width: 1280px;
+
+    --k-font: Inter, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --k-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --k-shadow-raised: 0 12px 32px rgba(0, 0, 0, 0.5);
+}

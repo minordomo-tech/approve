@@ -1,0 +1,79 @@
+{
+	"about": "minordomo-core's #748 vectors, tests/unitary/domain/fixtures/approvals.json's payloads, as the houses check an approval; then two of this repo's, made with the same json.dumps, for JSON's escapes and for keys sorted by code point.",
+	"payloads": [
+		{
+			"payload": {
+				"kind": "core",
+				"version": "0.20.0",
+				"sha256": "958248de63beb87a22b9317b206bf33ce4878067b60c256ada9fffa00b2ea6be"
+			},
+			"canonical": "{\"kind\":\"core\",\"sha256\":\"958248de63beb87a22b9317b206bf33ce4878067b60c256ada9fffa00b2ea6be\",\"version\":\"0.20.0\"}",
+			"challenge": "eqnpwiBsuolUKWAkfjsAW-WP1ecN2d92YCHunYh8J64"
+		},
+		{
+			"payload": {
+				"kind": "manifest",
+				"user_id": "c0ffee00-0000-4000-8000-000000000001",
+				"sha256": "1872d82a8d50fbca79ad818beba8e76bc440c813cbb3aed15390a4de1a1bff7a",
+				"previous_sha256": "cff3d1d599e419057cb19c812bbc5f2179aebdecea22ada681cf99fda7d1d9a6"
+			},
+			"canonical": "{\"kind\":\"manifest\",\"previous_sha256\":\"cff3d1d599e419057cb19c812bbc5f2179aebdecea22ada681cf99fda7d1d9a6\",\"sha256\":\"1872d82a8d50fbca79ad818beba8e76bc440c813cbb3aed15390a4de1a1bff7a\",\"user_id\":\"c0ffee00-0000-4000-8000-000000000001\"}",
+			"challenge": "tA_1R1nv99EmfTwSqQ1D1fBBUJUvIrYfzuDh4Qrgp8Q"
+		},
+		{
+			"payload": {
+				"kind": "firmware",
+				"fw_kind": "shelly",
+				"model": "Plus1PM",
+				"version": "1.7.1",
+				"hash": "sha256:893c19aa3568c06fa8c385612369ab2af00bb772bf8b47824697d57f1e79b383"
+			},
+			"canonical": "{\"fw_kind\":\"shelly\",\"hash\":\"sha256:893c19aa3568c06fa8c385612369ab2af00bb772bf8b47824697d57f1e79b383\",\"kind\":\"firmware\",\"model\":\"Plus1PM\",\"version\":\"1.7.1\"}",
+			"challenge": "CaX9H0EmgOxgJoXWQNiGiLRBu8ypZJkzwyfk7MXurR0"
+		},
+		{
+			"payload": {
+				"kind": "firmware",
+				"fw_kind": "zigbee_device",
+				"model": "4107/1025",
+				"version": "16843025",
+				"hash": "sha512:1240d7a2114ccbb2317732b87e140777828fd816979964f6ef0432536585332ff0e2fe8056b281be9b7b5c1d253e7cbfe4ae12eb9dfa78918360b41c101f4bae",
+				"from": "16843026"
+			},
+			"canonical": "{\"from\":\"16843026\",\"fw_kind\":\"zigbee_device\",\"hash\":\"sha512:1240d7a2114ccbb2317732b87e140777828fd816979964f6ef0432536585332ff0e2fe8056b281be9b7b5c1d253e7cbfe4ae12eb9dfa78918360b41c101f4bae\",\"kind\":\"firmware\",\"model\":\"4107/1025\",\"version\":\"16843025\"}",
+			"challenge": "rYgYWz39C9ha3BaA6Q10zfAV4AWta_R0zrruuvG6CI0"
+		},
+		{
+			"payload": {
+				"kind": "firmware",
+				"fw_kind": "camera",
+				"model": "Cámara/1",
+				"version": "v1",
+				"hash": "sha256:93cf97c57acdcf88f6c40afe86e685c0ffed7db70dd7447d297ba2f8ab999b10"
+			},
+			"canonical": "{\"fw_kind\":\"camera\",\"hash\":\"sha256:93cf97c57acdcf88f6c40afe86e685c0ffed7db70dd7447d297ba2f8ab999b10\",\"kind\":\"firmware\",\"model\":\"Cámara/1\",\"version\":\"v1\"}",
+			"challenge": "zFNLx-6atGoOKVnUVw6sMF-ZjH6nZI_FiSVcozTJvuc"
+		},
+		{
+			"payload": {
+				"kind": "firmware",
+				"fw_kind": "camera",
+				"model": "a\"b\\c\u0001\u001f\n\t 😀",
+				"version": "é",
+				"hash": "sha256:00",
+				"from": "x"
+			},
+			"canonical": "{\"from\":\"x\",\"fw_kind\":\"camera\",\"hash\":\"sha256:00\",\"kind\":\"firmware\",\"model\":\"a\\\"b\\\\c\\u0001\\u001f\\n\\t 😀\",\"version\":\"é\"}",
+			"challenge": "fsjJj4f5pFcCKbpLqxcj-ZAH-qcx8ekIEq3irJNJt9M"
+		},
+		{
+			"payload": {
+				"￿": "bmp",
+				"😀": "astral",
+				"a": "ascii"
+			},
+			"canonical": "{\"a\":\"ascii\",\"￿\":\"bmp\",\"😀\":\"astral\"}",
+			"challenge": "ZgbnO7bKIS9Ujr6Xh49heUxklT5w0YJWn-WiN-9avZg"
+		}
+	]
+}
