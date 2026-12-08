@@ -73,7 +73,8 @@ export function facts(payload) {
     if (payload.kind === 'manifest') {
         return [
             [s.house, payload.user_id],
-            [s.compare(PREFIX), payload.sha256.slice(0, PREFIX)],
+            // in fours, as the onboarding app shows it (onboarding#495)
+            [s.compare(PREFIX), payload.sha256.slice(0, PREFIX).match(/.{1,4}/g).join(' ')],
             [s.hash, `sha256:${payload.sha256}`],
             [s.replaces, `sha256:${payload.previous_sha256}`],
         ];
