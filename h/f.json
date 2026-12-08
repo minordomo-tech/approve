@@ -45,7 +45,8 @@
    "2.2.1": "sha256:4b192670ae73b706d1a020aa11c2cc758bd929db6c9138e099a326910501eca7"
   },
   "WallDisplayV2": {
-   "2.8.5": "sha256:cde17dd7ba176ee4415e4c13d1f44fc21da851e82ae95a068e8eb8a3da7512ea"
+   "2.8.5": "sha256:cde17dd7ba176ee4415e4c13d1f44fc21da851e82ae95a068e8eb8a3da7512ea",
+   "2.8.6": "sha256:503f9beae637ef1ce20513338d6249476fee36d791d610a237a7161f64287bcf"
   }
  },
  "slzb_os": {
