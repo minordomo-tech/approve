@@ -51,8 +51,8 @@ test('refusal: a challenge other than its own item’s', async () => {
     assert.equal(await refusal(CORE, await challenge({ ...CORE, version: '0.19.0' }), LISTS), s.otherChallenge);
 });
 
-test('facts: a manifest shows the digits to compare first', () => {
-    assert.deepEqual(facts(MANIFEST)[1], [s.compare(20), 'c'.repeat(20)]);
+test('facts: a manifest shows the digits to compare first, in fours', () => {
+    assert.deepEqual(facts({ ...MANIFEST, sha256: '0123456789abcdef0123'.padEnd(64, 'f') })[1], [s.compare(20), '0123 4567 89ab cdef 0123']);
 });
 
 test('facts: a rollback shows what it leaves', () => {
