@@ -2,6 +2,7 @@ name: Pages
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
   # the lists branch's own workflow asks for a run after each push there
@@ -17,6 +18,8 @@ concurrency:
 jobs:
   check:
     name: Check the page and the lists
+    # a draft waits until it is ready; marking it ready starts the run
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     outputs:
       lists: ${{ steps.lists.outputs.commit }}
