@@ -44,6 +44,7 @@ for (const [name, payload, lists, expected, item] of [
     ['a field missing', { kind: 'core', version: '0.20.0' }, LISTS, s.unknownFields],
     ['no list loaded', CORE, {}, s.notListed('core 0.20.0')],
     ['jump on OpenWrt\'s list', JUMP, LISTS, null, ITEM],
+    ['jump for a board with a comma', { ...JUMP, model: 'cudy,wr3000' }, LISTS, null, { ...ITEM, ref: 'cudy,wr3000/26.03.0' }],
     ['jump off OpenWrt\'s list', { ...JUMP, version: '26.04.0' }, LISTS, s.notOpenwrt('26.04.0'), { ...ITEM, ref: 'glinet_gl-mt6000/26.04.0' }],
     ['jump with no list loaded', JUMP, {}, s.notOpenwrt('26.03.0'), ITEM],
     ['jump to a release candidate', { ...JUMP, version: '26.03.0-rc1' }, { openwrt: ['26.03.0-rc1'] }, s.notOpenwrt('26.03.0-rc1'), { ...ITEM, ref: 'glinet_gl-mt6000/26.03.0-rc1' }],
