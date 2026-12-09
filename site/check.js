@@ -10,7 +10,9 @@ const FIELDS = {
     manifest: { needed: ['kind', 'user_id', 'sha256', 'previous_sha256'], optional: [] },
 };
 // a router's jump to a new OpenWrt branch: OpenWrt signs its own build, so it names no hash (minordomo-core#780)
-export const RELEASE = 'openwrt_release';
+const RELEASE = 'openwrt_release';
+// OpenWrt's list holds its release candidates too: a house jumps only to a final release
+const FINAL = /^\d+\.\d+\.\d+$/;
 const JUMP = { needed: ['kind', 'fw_kind', 'model', 'version'], optional: [] };
 // the digits of a manifest's hash its operator compares with the onboarding app's (onboarding#492)
 export const PREFIX = 20;
@@ -40,7 +42,7 @@ export async function challenge(payload) {
     return btoa(String.fromCharCode(...new Uint8Array(digest))).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
 
-const jump = (payload) => own(payload, 'kind') === 'firmware' && own(payload, 'fw_kind') === RELEASE;
+export const jump = (payload) => own(payload, 'kind') === 'firmware' && own(payload, 'fw_kind') === RELEASE;
 
 // Why the page will not offer to sign `payload` under `asked` (the server's challenge), or null; `item` is the rest of what
 // the server sent with it, whose `ref` a jump must name.
@@ -61,7 +63,7 @@ export async function refusal(payload, asked, lists, item = {}) {
 }
 
 function unlisted(payload, lists) {
-    if (jump(payload)) return Array.isArray(lists.openwrt) && lists.openwrt.includes(payload.version) ? null : s.notOpenwrt(payload.version);
+    if (jump(payload)) return FINAL.test(payload.version) && (lists.openwrt ?? []).includes(payload.version) ? null : s.notOpenwrt(payload.version);
     if (payload.kind === 'manifest') return /^[0-9a-f]{64}$/.test(payload.sha256) ? null : s.badHash;
     const [listed, given] = payload.kind === 'core'
         ? [own(lists.core, payload.version), payload.sha256]

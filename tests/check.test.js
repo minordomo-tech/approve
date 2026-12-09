@@ -46,7 +46,7 @@ for (const [name, payload, lists, expected, item] of [
     ['jump on OpenWrt\'s list', JUMP, LISTS, null, ITEM],
     ['jump off OpenWrt\'s list', { ...JUMP, version: '26.04.0' }, LISTS, s.notOpenwrt('26.04.0'), { ...ITEM, ref: 'glinet_gl-mt6000/26.04.0' }],
     ['jump with no list loaded', JUMP, {}, s.notOpenwrt('26.03.0'), ITEM],
-    ['jump against a list that is not one', JUMP, { openwrt: '26.03.0' }, s.notOpenwrt('26.03.0'), ITEM],
+    ['jump to a release candidate', { ...JUMP, version: '26.03.0-rc1' }, { openwrt: ['26.03.0-rc1'] }, s.notOpenwrt('26.03.0-rc1'), { ...ITEM, ref: 'glinet_gl-mt6000/26.03.0-rc1' }],
     ['jump naming a hash', { ...JUMP, hash: `sha256:${'b'.repeat(64)}` }, LISTS, s.unknownFields, ITEM],
     ['jump missing its version', { kind: 'firmware', fw_kind: 'openwrt_release', model: 'glinet_gl-mt6000' }, LISTS, s.unknownFields, ITEM],
     ['jump for another board than its ref', { ...JUMP, model: 'glinet_gl-mt3000' }, LISTS, s.otherRef, ITEM],

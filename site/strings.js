@@ -33,6 +33,8 @@ export const strings = {
         sign: 'Approve with your passkey',
         approvingWhat: 'Approving',
         listsWhat: 'Loading the list of published releases',
+        openwrtWhat: 'Loading OpenWrt’s list of releases',
+        notAList: 'it holds no list of versions',
         notUsed: 'Nothing was approved: the browser’s dialog was closed. You can try again.',
         refused: 'That passkey cannot approve. Use one of your approval passkeys, made on this site.',
         unsupported: 'This browser cannot use passkeys.',
