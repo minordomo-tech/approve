@@ -68,10 +68,11 @@
 			"payload": {
 				"kind": "retire",
 				"user_id": "c0ffee00-0000-4000-8000-000000000001",
-				"hub_token_sha256": "505a8c497606f899f72232a403399922417b7ca910dd96f341a44d1658a22a8f"
+				"hub_token_sha256": "505a8c497606f899f72232a403399922417b7ca910dd96f341a44d1658a22a8f",
+				"retired_at": "1796774400"
 			},
-			"canonical": "{\"hub_token_sha256\":\"505a8c497606f899f72232a403399922417b7ca910dd96f341a44d1658a22a8f\",\"kind\":\"retire\",\"user_id\":\"c0ffee00-0000-4000-8000-000000000001\"}",
-			"challenge": "v_SLe_K89Bjrie-J32Nw2CsBklFpqeyT02xoHhbSrn0"
+			"canonical": "{\"hub_token_sha256\":\"505a8c497606f899f72232a403399922417b7ca910dd96f341a44d1658a22a8f\",\"kind\":\"retire\",\"retired_at\":\"1796774400\",\"user_id\":\"c0ffee00-0000-4000-8000-000000000001\"}",
+			"challenge": "eTUt7-MrcbG6q50Rmr6SUJz2eGFsFLHcEkKPZzcuZpU"
 		},
 		{
 			"payload": {

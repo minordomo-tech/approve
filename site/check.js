@@ -8,8 +8,13 @@ const FIELDS = {
     core: { needed: ['kind', 'version', 'sha256'], optional: ['from'] },
     firmware: { needed: ['kind', 'fw_kind', 'model', 'version', 'hash'], optional: ['from'] },
     manifest: { needed: ['kind', 'user_id', 'sha256', 'previous_sha256'], optional: [] },
-    retire: { needed: ['kind', 'user_id', 'hub_token_sha256'], optional: [] },
+    retire: { needed: ['kind', 'user_id', 'hub_token_sha256', 'retired_at'], optional: [] },
 };
+const RETIRE = [['user_id', /^[a-z0-9-]+$/], ['hub_token_sha256', /^[0-9a-f]{64}$/], ['retired_at', /^[1-9][0-9]*$/]];
+// a retirement approved is one made just now: from a day before the browser's clock to an hour past it, for clocks that drift
+const HOUR = 3600e3;
+const OLDEST = 24 * HOUR;
+
 // a router's jump to a new OpenWrt branch: OpenWrt signs its own build, so it names no hash (minordomo-core#780)
 const RELEASE = 'openwrt_release';
 // OpenWrt's list holds its release candidates too: a house jumps only to a final release
@@ -46,8 +51,8 @@ export async function challenge(payload) {
 export const jump = (payload) => own(payload, 'kind') === 'firmware' && own(payload, 'fw_kind') === RELEASE;
 
 // Why the page will not offer to sign `payload` under `asked` (the server's challenge), or null; `item` is the rest of what
-// the server sent with it, whose `ref` a jump or a retirement must name.
-export async function refusal(payload, asked, lists, item = {}) {
+// the server sent with it, whose `ref` a jump or a retirement must name; `now` is the browser's clock, in ms.
+export async function refusal(payload, asked, lists, item = {}, now = Date.now()) {
     const shape = jump(payload) ? JUMP : FIELDS[own(payload, 'kind')];
     if (!shape) return s.unknownKind;
     const keys = Object.keys(payload);
@@ -60,7 +65,7 @@ export async function refusal(payload, asked, lists, item = {}) {
         return s.notStrings;
     }
     if (!named(payload, item)) return s.otherRef;
-    return unlisted(payload, lists);
+    return unlisted(payload, lists) ?? stale(payload, now);
 }
 
 // the item a jump or a retirement is, as minordomo-vps builds its ref; the other kinds' refs are not checked
@@ -72,7 +77,7 @@ function named(payload, item) {
 
 function unlisted(payload, lists) {
     // nothing outside the VPS holds a house's hub token: the house checks the hash against its own
-    if (payload.kind === 'retire') return /^[a-z0-9-]+$/.test(payload.user_id) && /^[0-9a-f]{64}$/.test(payload.hub_token_sha256) ? null : s.badRetire;
+    if (payload.kind === 'retire') return RETIRE.every(([key, form]) => form.test(payload[key])) ? null : s.badRetire;
     if (jump(payload)) return FINAL.test(payload.version) && (lists.openwrt ?? []).includes(payload.version) ? null : s.notOpenwrt(payload.version);
     if (payload.kind === 'manifest') return /^[0-9a-f]{64}$/.test(payload.sha256) ? null : s.badHash;
     const [listed, given] = payload.kind === 'core'
@@ -81,6 +86,15 @@ function unlisted(payload, lists) {
     if (listed === undefined) return s.notListed(title(payload));
     return listed === given ? null : s.otherHash(title(payload));
 }
+
+function stale(payload, now) {
+    if (payload.kind !== 'retire') return null;
+    const at = Number(payload.retired_at) * 1000;
+    return at > now + HOUR || at < now - OLDEST ? s.staleRetire(when(payload.retired_at)) : null;
+}
+
+// a retirement's `retired_at`, as the operator's browser shows a date and time
+export const when = (seconds) => new Date(Number(seconds) * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 export function title(payload) {
     if (payload.kind === 'core') return `core ${payload.version}`;
@@ -101,7 +115,7 @@ export function facts(payload) {
             [s.replaces, `sha256:${payload.previous_sha256}`],
         ];
     }
-    if (payload.kind === 'retire') return [[s.house, payload.user_id], [s.hubToken, `sha256:${payload.hub_token_sha256}`]];
+    if (payload.kind === 'retire') return [[s.house, payload.user_id], [s.retiredAt, when(payload.retired_at)], [s.hubToken, `sha256:${payload.hub_token_sha256}`]];
     if (jump(payload)) return [[s.what, s.router(payload.model)], [s.version, s.openwrt(payload.version)], [s.hash, s.ownBuild]];
     const rows = payload.kind === 'core'
         ? [[s.what, 'Minordomo core'], [s.version, payload.version], [s.hash, `sha256:${payload.sha256}`]]

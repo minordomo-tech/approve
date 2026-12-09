@@ -8,6 +8,8 @@ branch names no hash, since OpenWrt signs its own build: its version must be on 
 own list of releases, `https://downloads.openwrt.org/.versions.json`. A house's retirement names
 the hash of its hub token, which nothing outside the update server holds: the page checks
 only that it names the house it says, and the house checks the hash against its own token.
+Its `retired_at` must be from the last day by the browser's clock, so an old one is not
+approved again.
 
 | Where | What it is |
 |---|---|
