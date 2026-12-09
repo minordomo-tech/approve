@@ -12,6 +12,8 @@ const FIRMWARE = { kind: 'firmware', fw_kind: 'shelly', model: 'Plus1PM', versio
 const MANIFEST = { kind: 'manifest', user_id: 'u', sha256: 'c'.repeat(64), previous_sha256: 'd'.repeat(64) };
 const JUMP = { kind: 'firmware', fw_kind: 'openwrt_release', model: 'glinet_gl-mt6000', version: '26.03.0' };
 const ITEM = { kind: 'release', ref: 'glinet_gl-mt6000/26.03.0', hash: null };
+const RETIRE = { kind: 'retire', user_id: 'c0ffee00-0000-4000-8000-000000000001', hub_token_sha256: 'e'.repeat(64) };
+const RETIRING = { kind: 'retire', ref: RETIRE.user_id, hash: null };
 const LISTS = { core: { '0.20.0': 'a'.repeat(64) }, openwrt: ['26.03.0', '25.12.6'], firmware: { shelly: { Plus1PM: { '1.7.1': `sha256:${'b'.repeat(64)}` } } } };
 
 for (const vector of vectors) {
@@ -55,6 +57,15 @@ for (const [name, payload, lists, expected, item] of [
     ['jump with no ref', JUMP, LISTS, s.otherRef, undefined],
     ['jump as another kind', JUMP, LISTS, s.otherRef, { ...ITEM, kind: 'firmware' }],
     ['jump with a hash beside it', JUMP, LISTS, s.otherRef, { ...ITEM, hash: 'sha256:00' }],
+    ['retirement', RETIRE, {}, null, RETIRING],
+    ['retirement of another house than its ref', { ...RETIRE, user_id: 'c0ffee00-0000-4000-8000-000000000002' }, {}, s.otherRef, RETIRING],
+    ['retirement with no ref', RETIRE, {}, s.otherRef, undefined],
+    ['retirement as another kind', RETIRE, {}, s.otherRef, { ...RETIRING, kind: 'manifest' }],
+    ['retirement with a hash beside it', RETIRE, {}, s.otherRef, { ...RETIRING, hash: 'sha256:00' }],
+    ['retirement of a house no house is', { ...RETIRE, user_id: 'C0FFEE' }, {}, s.badRetire, { ...RETIRING, ref: 'C0FFEE' }],
+    ['retirement with a bad hash', { ...RETIRE, hub_token_sha256: 'E'.repeat(64) }, {}, s.badRetire, RETIRING],
+    ['retirement rolled back', { ...RETIRE, from: 'x' }, {}, s.unknownFields, RETIRING],
+    ['retirement missing its hash', { kind: 'retire', user_id: RETIRE.user_id }, {}, s.unknownFields, RETIRING],
     ['firmware without a hash', { kind: 'firmware', fw_kind: 'shelly', model: 'Plus1PM', version: '1.7.1' }, LISTS, s.unknownFields],
 ]) {
     test(`refusal: ${name}`, async () => {
@@ -76,4 +87,8 @@ test('facts: a rollback shows what it leaves', () => {
 
 test('facts: a jump shows its router and OpenWrt\'s own build, with no hash', () => {
     assert.deepEqual(facts(JUMP), [[s.what, s.router('glinet_gl-mt6000')], [s.version, s.openwrt('26.03.0')], [s.hash, s.ownBuild]]);
+});
+
+test('facts: a retirement shows its house and its hub token\'s hash, cut short', () => {
+    assert.deepEqual(facts(RETIRE), [[s.house, RETIRE.user_id], [s.hubToken, 'sha256:eeeeeeeeeeeeeeee…']]);
 });

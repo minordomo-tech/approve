@@ -8,6 +8,7 @@ const FIELDS = {
     core: { needed: ['kind', 'version', 'sha256'], optional: ['from'] },
     firmware: { needed: ['kind', 'fw_kind', 'model', 'version', 'hash'], optional: ['from'] },
     manifest: { needed: ['kind', 'user_id', 'sha256', 'previous_sha256'], optional: [] },
+    retire: { needed: ['kind', 'user_id', 'hub_token_sha256'], optional: [] },
 };
 // a router's jump to a new OpenWrt branch: OpenWrt signs its own build, so it names no hash (minordomo-core#780)
 const RELEASE = 'openwrt_release';
@@ -45,7 +46,7 @@ export async function challenge(payload) {
 export const jump = (payload) => own(payload, 'kind') === 'firmware' && own(payload, 'fw_kind') === RELEASE;
 
 // Why the page will not offer to sign `payload` under `asked` (the server's challenge), or null; `item` is the rest of what
-// the server sent with it, whose `ref` a jump must name.
+// the server sent with it, whose `ref` a jump or a retirement must name.
 export async function refusal(payload, asked, lists, item = {}) {
     const shape = jump(payload) ? JUMP : FIELDS[own(payload, 'kind')];
     if (!shape) return s.unknownKind;
@@ -58,11 +59,20 @@ export async function refusal(payload, asked, lists, item = {}) {
     } catch {
         return s.notStrings;
     }
-    if (jump(payload) && (item.kind !== 'release' || item.ref !== `${payload.model}/${payload.version}` || item.hash !== null)) return s.otherRef;
+    if (!named(payload, item)) return s.otherRef;
     return unlisted(payload, lists);
 }
 
+// the item a jump or a retirement is, as minordomo-vps builds its ref; the other kinds' refs are not checked
+function named(payload, item) {
+    if (jump(payload)) return item.kind === 'release' && item.ref === `${payload.model}/${payload.version}` && item.hash === null;
+    if (payload.kind === 'retire') return item.kind === 'retire' && item.ref === payload.user_id && item.hash === null;
+    return true;
+}
+
 function unlisted(payload, lists) {
+    // nothing outside the VPS holds a house's hub token: the house checks the hash against its own
+    if (payload.kind === 'retire') return /^[a-z0-9-]+$/.test(payload.user_id) && /^[0-9a-f]{64}$/.test(payload.hub_token_sha256) ? null : s.badRetire;
     if (jump(payload)) return FINAL.test(payload.version) && (lists.openwrt ?? []).includes(payload.version) ? null : s.notOpenwrt(payload.version);
     if (payload.kind === 'manifest') return /^[0-9a-f]{64}$/.test(payload.sha256) ? null : s.badHash;
     const [listed, given] = payload.kind === 'core'
@@ -75,6 +85,7 @@ function unlisted(payload, lists) {
 export function title(payload) {
     if (payload.kind === 'core') return `core ${payload.version}`;
     if (jump(payload)) return s.jump(payload.model, payload.version);
+    if (payload.kind === 'retire') return s.retire(payload.user_id);
     if (payload.kind === 'firmware') return s.firmware(payload.fw_kind, payload.model, payload.version);
     return s.manifest;
 }
@@ -90,6 +101,7 @@ export function facts(payload) {
             [s.replaces, `sha256:${payload.previous_sha256}`],
         ];
     }
+    if (payload.kind === 'retire') return [[s.house, payload.user_id], [s.hubToken, `sha256:${payload.hub_token_sha256.slice(0, 16)}…`]];
     if (jump(payload)) return [[s.what, s.router(payload.model)], [s.version, s.openwrt(payload.version)], [s.hash, s.ownBuild]];
     const rows = payload.kind === 'core'
         ? [[s.what, 'Minordomo core'], [s.version, payload.version], [s.hash, `sha256:${payload.sha256}`]]
