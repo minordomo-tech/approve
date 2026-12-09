@@ -101,7 +101,7 @@ export function facts(payload) {
             [s.replaces, `sha256:${payload.previous_sha256}`],
         ];
     }
-    if (payload.kind === 'retire') return [[s.house, payload.user_id], [s.hubToken, `sha256:${payload.hub_token_sha256.slice(0, 16)}…`]];
+    if (payload.kind === 'retire') return [[s.house, payload.user_id], [s.hubToken, `sha256:${payload.hub_token_sha256}`]];
     if (jump(payload)) return [[s.what, s.router(payload.model)], [s.version, s.openwrt(payload.version)], [s.hash, s.ownBuild]];
     const rows = payload.kind === 'core'
         ? [[s.what, 'Minordomo core'], [s.version, payload.version], [s.hash, `sha256:${payload.sha256}`]]

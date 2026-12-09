@@ -50,7 +50,7 @@ export const strings = {
         from: 'Rolls back from',
         house: 'House',
         hubToken: 'Its hub token',
-        retire: (house) => `retiring ${house}`,
+        retire: (house) => `${house}’s retirement`,
         compare: (digits) => `First ${digits} digits, to compare with the app`,
         replaces: 'Replaces',
         manifest: 'a manifest',

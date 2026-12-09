@@ -89,6 +89,6 @@ test('facts: a jump shows its router and OpenWrt\'s own build, with no hash', ()
     assert.deepEqual(facts(JUMP), [[s.what, s.router('glinet_gl-mt6000')], [s.version, s.openwrt('26.03.0')], [s.hash, s.ownBuild]]);
 });
 
-test('facts: a retirement shows its house and its hub token\'s hash, cut short', () => {
-    assert.deepEqual(facts(RETIRE), [[s.house, RETIRE.user_id], [s.hubToken, 'sha256:eeeeeeeeeeeeeeee…']]);
+test('facts: a retirement shows its house and its hub token\'s hash', () => {
+    assert.deepEqual(facts(RETIRE), [[s.house, RETIRE.user_id], [s.hubToken, `sha256:${'e'.repeat(64)}`]]);
 });
