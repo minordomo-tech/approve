@@ -3,7 +3,9 @@
 The page at https://approve.minordomo.es where a Minordomo operator approves, with an
 approval passkey, what the houses install. The page itself builds what the passkey signs.
 Before it offers to sign, it checks that what is shown is what is signed, and that the
-item's hash is on lists the update server cannot write.
+item's hash is on lists the update server cannot write. A router's jump to a new OpenWrt
+branch names no hash, since OpenWrt signs its own build: its version must be on OpenWrt's
+own list of releases, `https://downloads.openwrt.org/.versions.json`.
 
 | Where | What it is |
 |---|---|

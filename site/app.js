@@ -1,11 +1,13 @@
 // approve.minordomo.es: /#<token> approves one item with an approval passkey, once the page has checked it;
 // /register#<grant> registers one (minordomo-vps#674). Every element is built with textContent, never markup.
-import { challenge, facts, refusal, title } from './check.js';
+import { challenge, facts, jump, refusal, title } from './check.js';
 import { createPasskey, notUsed, passkeysWork, usePasskey } from './passkey.js';
 import { strings } from './strings.js';
 
 const API = 'https://api.minordomo.es';
 const ADMIN = 'https://admin.minordomo.es';
+// OpenWrt's own list of its releases, which the VPS cannot write
+const OPENWRT = 'https://downloads.openwrt.org/.versions.json';
 const r = strings.register;
 const i = strings.item;
 // as the server checks it: letters, digits, spaces and . ( ) ' + -, neither starting nor ending with a space
@@ -137,17 +139,24 @@ async function approve(token) {
     try {
         lists = await listsFor(payload);
     } catch (e) {
-        return message.say(strings.failed(i.listsWhat, e.message));
+        return message.say(strings.failed(jump(payload) ? i.openwrtWhat : i.listsWhat, e.message));
     }
-    const why = await refusal(payload, asked.options?.challenge, lists);
+    const why = await refusal(payload, asked.options?.challenge, lists, asked);
     if (why) return card(i.heading, message.say(why));
     show(token, asked, message);
 }
 
 async function listsFor(payload) {
+    if (jump(payload)) return { openwrt: await openwrt() };
     if (payload?.kind === 'core') return { core: await list('/h/c.json') };
     if (payload?.kind === 'firmware') return { firmware: await list('/h/f.json') };
     return {};
+}
+
+async function openwrt() {
+    const { versions_list: versions } = await list(OPENWRT);
+    if (!Array.isArray(versions)) throw { message: i.notAList };
+    return versions;
 }
 
 function show(token, asked, message) {
@@ -158,8 +167,13 @@ function show(token, asked, message) {
     const dl = h('dl', { className: 'approve__facts' }, ...rows.map(([term, value]) => h('div', {},
         h('dt', { className: 'k-hint', textContent: term }), h('dd', { className: 'k-mono', textContent: value }))));
     const button = h('button', { type: 'button', className: 'k-btn k-btn--primary', disabled: !passkeysWork(), textContent: i.sign });
-    card(heading, hint(payload.kind === 'manifest' ? i.manifestBody : i.body), dl, message, button, passkeysWork() ? null : hint(i.unsupported));
+    card(heading, hint(bodyOf(payload)), dl, message, button, passkeysWork() ? null : hint(i.unsupported));
     button.addEventListener('click', () => sign(token, asked, what, button, message));
+}
+
+function bodyOf(payload) {
+    if (payload.kind === 'manifest') return i.manifestBody;
+    return jump(payload) ? i.jumpBody : i.body;
 }
 
 async function sign(token, asked, what, button, message) {
