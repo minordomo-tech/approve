@@ -1,5 +1,5 @@
 {
-	"about": "minordomo-core's #748 vectors, tests/unitary/domain/fixtures/approvals.json's payloads, as the houses check an approval; then two of this repo's, made with the same json.dumps, for JSON's escapes and for keys sorted by code point.",
+	"about": "minordomo-core's #748 vectors, tests/unitary/domain/fixtures/approvals.json's payloads, as the houses check an approval; then three of this repo's, made with the same json.dumps: a router's branch jump, which names no hash (minordomo-core#780), and two for JSON's escapes and for keys sorted by code point.",
 	"payloads": [
 		{
 			"payload": {
@@ -53,6 +53,16 @@
 			},
 			"canonical": "{\"fw_kind\":\"camera\",\"hash\":\"sha256:93cf97c57acdcf88f6c40afe86e685c0ffed7db70dd7447d297ba2f8ab999b10\",\"kind\":\"firmware\",\"model\":\"Cámara/1\",\"version\":\"v1\"}",
 			"challenge": "zFNLx-6atGoOKVnUVw6sMF-ZjH6nZI_FiSVcozTJvuc"
+		},
+		{
+			"payload": {
+				"kind": "firmware",
+				"fw_kind": "openwrt_release",
+				"model": "glinet_gl-mt6000",
+				"version": "26.03.0"
+			},
+			"canonical": "{\"fw_kind\":\"openwrt_release\",\"kind\":\"firmware\",\"model\":\"glinet_gl-mt6000\",\"version\":\"26.03.0\"}",
+			"challenge": "xpqvKhNhnqwbwuKBL1P91-75PJR8MRcTtxHG9vxgsew"
 		},
 		{
 			"payload": {
