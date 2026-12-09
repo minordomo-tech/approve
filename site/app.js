@@ -173,6 +173,7 @@ function show(token, asked, message) {
 
 function bodyOf(payload) {
     if (payload.kind === 'manifest') return i.manifestBody;
+    if (payload.kind === 'retire') return i.retireBody;
     return jump(payload) ? i.jumpBody : i.body;
 }
 

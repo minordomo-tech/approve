@@ -5,7 +5,11 @@ approval passkey, what the houses install. The page itself builds what the passk
 Before it offers to sign, it checks that what is shown is what is signed, and that the
 item's hash is on lists the update server cannot write. A router's jump to a new OpenWrt
 branch names no hash, since OpenWrt signs its own build: its version must be on OpenWrt's
-own list of releases, `https://downloads.openwrt.org/.versions.json`.
+own list of releases, `https://downloads.openwrt.org/.versions.json`. A house's retirement names
+the hash of its hub token, which nothing outside the update server holds: the page checks
+only that it names the house it says, and the house checks the hash against its own token.
+Its `retired_at` must be from the last day by the browser's clock, so an old one is not
+approved again.
 
 | Where | What it is |
 |---|---|

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { canonical, challenge, facts, refusal } from '../site/check.js';
+import { canonical, challenge, facts, refusal, when } from '../site/check.js';
 import { strings } from '../site/strings.js';
 
 const vectors = JSON.parse(readFileSync(new URL('./vectors.json', import.meta.url))).payloads;
@@ -12,6 +12,9 @@ const FIRMWARE = { kind: 'firmware', fw_kind: 'shelly', model: 'Plus1PM', versio
 const MANIFEST = { kind: 'manifest', user_id: 'u', sha256: 'c'.repeat(64), previous_sha256: 'd'.repeat(64) };
 const JUMP = { kind: 'firmware', fw_kind: 'openwrt_release', model: 'glinet_gl-mt6000', version: '26.03.0' };
 const ITEM = { kind: 'release', ref: 'glinet_gl-mt6000/26.03.0', hash: null };
+const NOW = 1796774400e3;
+const RETIRE = { kind: 'retire', user_id: 'c0ffee00-0000-4000-8000-000000000001', hub_token_sha256: 'e'.repeat(64), retired_at: '1796774400' };
+const RETIRING = { kind: 'retire', ref: RETIRE.user_id, hash: null };
 const LISTS = { core: { '0.20.0': 'a'.repeat(64) }, openwrt: ['26.03.0', '25.12.6'], firmware: { shelly: { Plus1PM: { '1.7.1': `sha256:${'b'.repeat(64)}` } } } };
 
 for (const vector of vectors) {
@@ -27,7 +30,7 @@ for (const [name, payload] of [['number', { kind: 'core', version: 1 }], ['array
     });
 }
 
-for (const [name, payload, lists, expected, item] of [
+for (const [name, payload, lists, expected, item, now] of [
     ['core listed', CORE, LISTS, null],
     ['core rollback listed', { ...CORE, from: '0.21.0' }, LISTS, null],
     ['core not listed', { ...CORE, version: '0.21.0' }, LISTS, s.notListed('core 0.21.0')],
@@ -55,10 +58,26 @@ for (const [name, payload, lists, expected, item] of [
     ['jump with no ref', JUMP, LISTS, s.otherRef, undefined],
     ['jump as another kind', JUMP, LISTS, s.otherRef, { ...ITEM, kind: 'firmware' }],
     ['jump with a hash beside it', JUMP, LISTS, s.otherRef, { ...ITEM, hash: 'sha256:00' }],
+    ['retirement', RETIRE, {}, null, RETIRING],
+    ['retirement of another house than its ref', { ...RETIRE, user_id: 'c0ffee00-0000-4000-8000-000000000002' }, {}, s.otherRef, RETIRING],
+    ['retirement with no ref', RETIRE, {}, s.otherRef, undefined],
+    ['retirement as another kind', RETIRE, {}, s.otherRef, { ...RETIRING, kind: 'manifest' }],
+    ['retirement with a hash beside it', RETIRE, {}, s.otherRef, { ...RETIRING, hash: 'sha256:00' }],
+    ['retirement of a house no house is', { ...RETIRE, user_id: 'C0FFEE' }, {}, s.badRetire, { ...RETIRING, ref: 'C0FFEE' }],
+    ['retirement with a bad hash', { ...RETIRE, hub_token_sha256: 'E'.repeat(64) }, {}, s.badRetire, RETIRING],
+    ['retirement with a leading zero', { ...RETIRE, retired_at: '01796774400' }, {}, s.badRetire, RETIRING],
+    ['retirement at no time', { ...RETIRE, retired_at: '1.5e9' }, {}, s.badRetire, RETIRING],
+    ['retirement missing its time', { kind: 'retire', user_id: RETIRE.user_id, hub_token_sha256: RETIRE.hub_token_sha256 }, {}, s.unknownFields, RETIRING],
+    ['retirement a day old', RETIRE, {}, null, RETIRING, NOW + 24 * 3600e3],
+    ['retirement past a day old', RETIRE, {}, s.staleRetire(when(RETIRE.retired_at)), RETIRING, NOW + 24 * 3600e3 + 1000],
+    ['retirement an hour ahead', RETIRE, {}, null, RETIRING, NOW - 3600e3],
+    ['retirement past an hour ahead', RETIRE, {}, s.staleRetire(when(RETIRE.retired_at)), RETIRING, NOW - 3600e3 - 1000],
+    ['retirement rolled back', { ...RETIRE, from: 'x' }, {}, s.unknownFields, RETIRING],
+    ['retirement missing its hash', { kind: 'retire', user_id: RETIRE.user_id }, {}, s.unknownFields, RETIRING],
     ['firmware without a hash', { kind: 'firmware', fw_kind: 'shelly', model: 'Plus1PM', version: '1.7.1' }, LISTS, s.unknownFields],
 ]) {
     test(`refusal: ${name}`, async () => {
-        assert.equal(await refusal(payload, await challenge(payload), lists, item), expected);
+        assert.equal(await refusal(payload, await challenge(payload), lists, item, now ?? NOW), expected);
     });
 }
 
@@ -76,4 +95,12 @@ test('facts: a rollback shows what it leaves', () => {
 
 test('facts: a jump shows its router and OpenWrt\'s own build, with no hash', () => {
     assert.deepEqual(facts(JUMP), [[s.what, s.router('glinet_gl-mt6000')], [s.version, s.openwrt('26.03.0')], [s.hash, s.ownBuild]]);
+});
+
+test('facts: a retirement shows its house and its hub token\'s hash', () => {
+    assert.deepEqual(facts(RETIRE), [[s.house, RETIRE.user_id], [s.retiredAt, when('1796774400')], [s.hubToken, `sha256:${'e'.repeat(64)}`]]);
+});
+
+test('when: a retirement\'s time is the instant its seconds name', () => {
+    assert.equal(when('1796774400'), new Date(Date.UTC(2026, 11, 9)).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }));
 });

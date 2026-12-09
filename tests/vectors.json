@@ -1,5 +1,5 @@
 {
-	"about": "minordomo-core's #748 vectors, tests/unitary/domain/fixtures/approvals.json's payloads, as the houses check an approval; then three of this repo's, made with the same json.dumps: a router's branch jump, which names no hash (minordomo-core#780), and two for JSON's escapes and for keys sorted by code point.",
+	"about": "minordomo-core's #748 vectors, tests/unitary/domain/fixtures/approvals.json's payloads, as the houses check an approval; then four of this repo's, made with the same json.dumps: a router's branch jump, which names no hash (minordomo-core#780), a house's retirement (minordomo-vps#598), and two for JSON's escapes and for keys sorted by code point.",
 	"payloads": [
 		{
 			"payload": {
@@ -63,6 +63,16 @@
 			},
 			"canonical": "{\"fw_kind\":\"openwrt_release\",\"kind\":\"firmware\",\"model\":\"glinet_gl-mt6000\",\"version\":\"26.03.0\"}",
 			"challenge": "xpqvKhNhnqwbwuKBL1P91-75PJR8MRcTtxHG9vxgsew"
+		},
+		{
+			"payload": {
+				"kind": "retire",
+				"user_id": "c0ffee00-0000-4000-8000-000000000001",
+				"hub_token_sha256": "505a8c497606f899f72232a403399922417b7ca910dd96f341a44d1658a22a8f",
+				"retired_at": "1796774400"
+			},
+			"canonical": "{\"hub_token_sha256\":\"505a8c497606f899f72232a403399922417b7ca910dd96f341a44d1658a22a8f\",\"kind\":\"retire\",\"retired_at\":\"1796774400\",\"user_id\":\"c0ffee00-0000-4000-8000-000000000001\"}",
+			"challenge": "eTUt7-MrcbG6q50Rmr6SUJz2eGFsFLHcEkKPZzcuZpU"
 		},
 		{
 			"payload": {
