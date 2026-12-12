@@ -1,6 +1,6 @@
 // approve.minordomo.es: /#<token> approves one item with an approval passkey, once the page has checked it;
 // /register#<grant> registers one (minordomo-vps#674). Every element is built with textContent, never markup.
-import { challenge, facts, jump, refusal, title } from './check.js';
+import { challenge, facts, jump, leaving, refusal, title } from './check.js';
 import { createPasskey, notUsed, passkeysWork, usePasskey } from './passkey.js';
 import { strings } from './strings.js';
 
@@ -150,6 +150,8 @@ async function listsFor(payload) {
     if (jump(payload)) return { openwrt: await openwrt() };
     if (payload?.kind === 'core') return { core: await list('/h/c.json') };
     if (payload?.kind === 'firmware') return { firmware: await list('/h/f.json') };
+    if (payload?.kind === 'router_image') return { router: await list('/h/r.json') };
+    if (payload?.kind === 'router_net') return { net: await list('/h/n.json') };
     return {};
 }
 
@@ -162,7 +164,7 @@ async function openwrt() {
 function show(token, asked, message) {
     const { payload } = asked;
     const what = title(payload);
-    const heading = Object.hasOwn(payload, 'from') ? i.rollback(what, payload.from) : i.title(what);
+    const heading = Object.hasOwn(payload, 'from') ? i.rollback(what, leaving(payload).slice(0, 19)) : i.title(what);
     const rows = [...facts(payload), [i.approvals, String(asked.approvals || i.noApprovals)]];
     const dl = h('dl', { className: 'approve__facts' }, ...rows.map(([term, value]) => h('div', {},
         h('dt', { className: 'k-hint', textContent: term }), h('dd', { className: 'k-mono', textContent: value }))));

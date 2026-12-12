@@ -16,7 +16,9 @@ approved again.
 | `site/` | The page, served as it is: no build step and no script from another origin. |
 | branch `lists`, `h/c.json` | `{"<core version>": "<sha256 of the wheel>"}`, appended to by minordomo-core's release. Served at `/h/c.json`. |
 | branch `lists`, `h/f.json` | `{fw_kind: {model: {version: "sha256:…" or "sha512:…"}}}`, appended to by minordomo-vps's CI from the vendors' indexes. Served at `/h/f.json`. |
-| `writers` | The two writers' deploy keys, which sign their commits on `lists`. |
+| branch `lists`, `h/r.json` | `{board: {"<sha256 of the image>": "<OpenWrt version>"}}`, our router images, appended to by minordomo-onboarding's `bin/publish-router-image` once the VPS keeps one; one release may have several. Served at `/h/r.json`. |
+| branch `lists`, `h/n.json` | `{"<bundle version>": "<sha256 of the bundle>"}`, the routers' network bundles, appended to by minordomo-onboarding's `bin/router-net-bundle` once the VPS keeps one. Served at `/h/n.json`. |
+| `writers` | The writers' deploy keys, which sign their commits on `lists`: core's release, minordomo-vps's CI, and minordomo-onboarding's router hashes key, which writes both router lists. |
 | `site/kit/` | The panels' CSS, from `@minordomo-tech/operator-ui`. |
 | `tests/vectors.json` | minordomo-core's canonical payloads, which the page must build byte for byte. |
 
@@ -24,7 +26,7 @@ approved again.
 changes the page, and Pages deploys only from `main`. Neither branch can be deleted or force-pushed, by
 anyone. Before every deploy, `tests/verify_lists.mjs` walks `lists` from its first commit:
 each commit changes one list, only adds to it, and is signed with that list's writer's
-deploy key (`git commit -S` with `gpg.format ssh`), so one writer cannot write the other's
-list. Pages publishes the commit it verified.
+deploy key (`git commit -S` with `gpg.format ssh`), so one writer cannot write another's
+list. A list the branch does not hold yet reads as empty, so its writer's first commit makes it. Pages publishes the commit it verified.
 
 `node --test tests/*.test.js` runs the tests.

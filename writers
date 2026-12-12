@@ -1,2 +1,3 @@
 * namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKtBIdQTPcThUn8ZnBLwwf27q8Csi9oNE6uRCThHCFwl minordomo-core release
 * namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEVGh8OaDisaw9t6SuSyrGhQG34Xix3LIMQFXuyp0Mr2 minordomo-vps firmware hashes
+* namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL5Hvx7Woo0gAp5alBMAJv+R7gg/ZyVbgYTFBVGkqTcz minordomo-onboarding router hashes
