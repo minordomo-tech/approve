@@ -6,8 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = 'f378809f0037e63e91af6095d90598cfb80a28f6';
-// TODO: minordomo-onboarding's router hashes key, once it is made: until then no commit can be its
-const ROUTER_WRITER = 'TODO: SHA256 fingerprint of the minordomo-onboarding router hashes key';
+const ROUTER_WRITER = 'SHA256:hlShsr05985B6+fRjYsA5e/yq/wah0earaLPVLxWD/s';
 const LISTS = {
     'h/c.json': { depth: 1, hash: /^[0-9a-f]{64}$/, writer: 'SHA256:hk3tgASs+a/eNiGSnguIgODW4uzQCyWRBfWZOXq2deU' },
     'h/f.json': { depth: 3, hash: /^(sha256:[0-9a-f]{64}|sha512:[0-9a-f]{128})$/, writer: 'SHA256:Bt4ZSOIAxzrtCxKxlqkHefiQxdzWOQX456lvBhlqtX0' },
