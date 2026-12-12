@@ -9,7 +9,12 @@ const FIELDS = {
     firmware: { needed: ['kind', 'fw_kind', 'model', 'version', 'hash'], optional: ['from'] },
     manifest: { needed: ['kind', 'user_id', 'sha256', 'previous_sha256'], optional: [] },
     retire: { needed: ['kind', 'user_id', 'hub_token_sha256', 'retired_at'], optional: [] },
+    // our router image: `published`, when it reached the VPS, orders images of one OpenWrt release; `from`, the sha256 it leaves
+    router_image: { needed: ['kind', 'board', 'version', 'sha256', 'published'], optional: ['from'] },
+    // our routers' network bundle: `from`, the version it leaves
+    router_net: { needed: ['kind', 'version', 'sha256'], optional: ['from'] },
 };
+const SHA256 = /^[0-9a-f]{64}$/;
 const RETIRE = [['user_id', /^[a-z0-9-]+$/], ['hub_token_sha256', /^[0-9a-f]{64}$/], ['retired_at', /^[1-9][0-9]*$/]];
 // a retirement approved is one made just now: from a day before the browser's clock to an hour past it, for clocks that drift
 const HOUR = 3600e3;
@@ -79,13 +84,21 @@ function unlisted(payload, lists) {
     // nothing outside the VPS holds a house's hub token: the house checks the hash against its own
     if (payload.kind === 'retire') return RETIRE.every(([key, form]) => form.test(payload[key])) ? null : s.badRetire;
     if (jump(payload)) return FINAL.test(payload.version) && (lists.openwrt ?? []).includes(payload.version) ? null : s.notOpenwrt(payload.version);
-    if (payload.kind === 'manifest') return /^[0-9a-f]{64}$/.test(payload.sha256) ? null : s.badHash;
-    const [listed, given] = payload.kind === 'core'
-        ? [own(lists.core, payload.version), payload.sha256]
-        : [own(own(own(lists.firmware, payload.fw_kind), payload.model), payload.version), payload.hash];
+    if (payload.kind === 'manifest') return SHA256.test(payload.sha256) ? null : s.badHash;
+    if (payload.kind === 'router_image' && !/^[1-9][0-9]*$/.test(payload.published)) return s.badPublished;
+    const [listed, given] = LISTED[payload.kind](payload, lists);
     if (listed === undefined) return s.notListed(title(payload));
     return listed === given ? null : s.otherHash(title(payload));
 }
+
+// what a list holds for the payload's item, and what the payload names in its place
+const LISTED = {
+    core: (payload, lists) => [own(lists.core, payload.version), payload.sha256],
+    firmware: (payload, lists) => [own(own(own(lists.firmware, payload.fw_kind), payload.model), payload.version), payload.hash],
+    // one OpenWrt release may have several of our images: listed by board, then by hash
+    router_image: (payload, lists) => [own(own(lists.router, payload.board), payload.sha256), payload.version],
+    router_net: (payload, lists) => [own(lists.net, payload.version), payload.sha256],
+};
 
 function stale(payload, now) {
     if (payload.kind !== 'retire') return null;
@@ -101,6 +114,8 @@ export function title(payload) {
     if (jump(payload)) return s.jump(payload.model, payload.version);
     if (payload.kind === 'retire') return s.retire(payload.user_id);
     if (payload.kind === 'firmware') return s.firmware(payload.fw_kind, payload.model, payload.version);
+    if (payload.kind === 'router_image') return s.routerImage(payload.board, payload.version);
+    if (payload.kind === 'router_net') return s.routerNet(payload.version);
     return s.manifest;
 }
 
@@ -117,8 +132,17 @@ export function facts(payload) {
     }
     if (payload.kind === 'retire') return [[s.house, payload.user_id], [s.retiredAt, when(payload.retired_at)], [s.hubToken, `sha256:${payload.hub_token_sha256}`]];
     if (jump(payload)) return [[s.what, s.router(payload.model)], [s.version, s.openwrt(payload.version)], [s.hash, s.ownBuild]];
-    const rows = payload.kind === 'core'
-        ? [[s.what, 'Minordomo core'], [s.version, payload.version], [s.hash, `sha256:${payload.sha256}`]]
-        : [[s.what, s.firmwareOf(payload.fw_kind, payload.model)], [s.version, payload.version], [s.hash, payload.hash]];
-    return Object.hasOwn(payload, 'from') ? [...rows, [s.from, payload.from]] : rows;
+    const rows = ROWS[payload.kind](payload);
+    return Object.hasOwn(payload, 'from') ? [...rows, [s.from, leaving(payload)]] : rows;
 }
+
+const ROWS = {
+    core: (payload) => [[s.what, 'Minordomo core'], [s.version, payload.version], [s.hash, `sha256:${payload.sha256}`]],
+    firmware: (payload) => [[s.what, s.firmwareOf(payload.fw_kind, payload.model)], [s.version, payload.version], [s.hash, payload.hash]],
+    router_image: (payload) => [[s.what, s.router(payload.board)], [s.version, s.ourImage(payload.version)],
+        [s.published, when(payload.published)], [s.hash, `sha256:${payload.sha256}`]],
+    router_net: (payload) => [[s.what, s.netBundle], [s.version, payload.version], [s.hash, `sha256:${payload.sha256}`]],
+};
+
+// what a rollback leaves: a router image's hash, any other item's version
+export const leaving = (payload) => (payload.kind === 'router_image' ? `sha256:${payload.from}` : payload.from);

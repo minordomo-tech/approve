@@ -1,5 +1,5 @@
 {
-	"about": "minordomo-core's #748 vectors, tests/unitary/domain/fixtures/approvals.json's payloads, as the houses check an approval; then four of this repo's, made with the same json.dumps: a router's branch jump, which names no hash (minordomo-core#780), a house's retirement (minordomo-vps#598), and two for JSON's escapes and for keys sorted by code point.",
+	"about": "minordomo-core's #748 vectors, tests/unitary/domain/fixtures/approvals.json's payloads, as the houses check an approval; then eight of this repo's, made with the same json.dumps: a router's branch jump, which names no hash (minordomo-core#780), a house's retirement (minordomo-vps#598), four of our router images and network bundles, forward and rolled back (minordomo-vps#746), and two for JSON's escapes and for keys sorted by code point.",
 	"payloads": [
 		{
 			"payload": {
@@ -73,6 +73,48 @@
 			},
 			"canonical": "{\"hub_token_sha256\":\"505a8c497606f899f72232a403399922417b7ca910dd96f341a44d1658a22a8f\",\"kind\":\"retire\",\"retired_at\":\"1796774400\",\"user_id\":\"c0ffee00-0000-4000-8000-000000000001\"}",
 			"challenge": "eTUt7-MrcbG6q50Rmr6SUJz2eGFsFLHcEkKPZzcuZpU"
+		},
+		{
+			"payload": {
+				"kind": "router_image",
+				"board": "glinet_gl-mt6000",
+				"version": "25.12.6",
+				"sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+				"published": "1796774400"
+			},
+			"canonical": "{\"board\":\"glinet_gl-mt6000\",\"kind\":\"router_image\",\"published\":\"1796774400\",\"sha256\":\"8888888888888888888888888888888888888888888888888888888888888888\",\"version\":\"25.12.6\"}",
+			"challenge": "9N_uHoYSmZrBrr8PlAgGYgwhibyCu61ZN4in3nP1KbM"
+		},
+		{
+			"payload": {
+				"kind": "router_image",
+				"board": "glinet_gl-mt6000",
+				"version": "25.12.5",
+				"sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+				"published": "1796000000",
+				"from": "8888888888888888888888888888888888888888888888888888888888888888"
+			},
+			"canonical": "{\"board\":\"glinet_gl-mt6000\",\"from\":\"8888888888888888888888888888888888888888888888888888888888888888\",\"kind\":\"router_image\",\"published\":\"1796000000\",\"sha256\":\"7777777777777777777777777777777777777777777777777777777777777777\",\"version\":\"25.12.5\"}",
+			"challenge": "MnSFp5Qauc658NdyjEYfY5JxihXZ82LwV49wPNFcni0"
+		},
+		{
+			"payload": {
+				"kind": "router_net",
+				"version": "0.7.0",
+				"sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+			},
+			"canonical": "{\"kind\":\"router_net\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"version\":\"0.7.0\"}",
+			"challenge": "bAdzlVkmEuFlc8eW1jvt-Q382lZyaM7jupoDk6rhIb8"
+		},
+		{
+			"payload": {
+				"kind": "router_net",
+				"version": "0.6.0",
+				"sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+				"from": "0.7.0"
+			},
+			"canonical": "{\"from\":\"0.7.0\",\"kind\":\"router_net\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"version\":\"0.6.0\"}",
+			"challenge": "Fs3-Y3ASFrdhv3_4KPIDN50pPNBpGApbYD2o9AVA1EQ"
 		},
 		{
 			"payload": {

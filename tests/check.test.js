@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { canonical, challenge, facts, refusal, when } from '../site/check.js';
+import { canonical, challenge, facts, leaving, refusal, when } from '../site/check.js';
 import { strings } from '../site/strings.js';
 
 const vectors = JSON.parse(readFileSync(new URL('./vectors.json', import.meta.url))).payloads;
@@ -15,7 +15,12 @@ const ITEM = { kind: 'release', ref: 'glinet_gl-mt6000/26.03.0', hash: null };
 const NOW = 1796774400e3;
 const RETIRE = { kind: 'retire', user_id: 'c0ffee00-0000-4000-8000-000000000001', hub_token_sha256: 'e'.repeat(64), retired_at: '1796774400' };
 const RETIRING = { kind: 'retire', ref: RETIRE.user_id, hash: null };
-const LISTS = { core: { '0.20.0': 'a'.repeat(64) }, openwrt: ['26.03.0', '25.12.6'], firmware: { shelly: { Plus1PM: { '1.7.1': `sha256:${'b'.repeat(64)}` } } } };
+const IMAGE = { kind: 'router_image', board: 'glinet_gl-mt6000', version: '25.12.6', sha256: '8'.repeat(64), published: '1796774400' };
+const NET = { kind: 'router_net', version: '0.7.0', sha256: 'b'.repeat(64) };
+const LISTS = {
+    core: { '0.20.0': 'a'.repeat(64) }, openwrt: ['26.03.0', '25.12.6'], firmware: { shelly: { Plus1PM: { '1.7.1': `sha256:${'b'.repeat(64)}` } } },
+    router: { 'glinet_gl-mt6000': { ['8'.repeat(64)]: '25.12.6', ['7'.repeat(64)]: '25.12.6' } }, net: { '0.7.0': 'b'.repeat(64) },
+};
 
 for (const vector of vectors) {
     test(`canonical and challenge as core builds them: ${vector.canonical.slice(0, 40)}`, async () => {
@@ -74,6 +79,21 @@ for (const [name, payload, lists, expected, item, now] of [
     ['retirement past an hour ahead', RETIRE, {}, s.staleRetire(when(RETIRE.retired_at)), RETIRING, NOW - 3600e3 - 1000],
     ['retirement rolled back', { ...RETIRE, from: 'x' }, {}, s.unknownFields, RETIRING],
     ['retirement missing its hash', { kind: 'retire', user_id: RETIRE.user_id }, {}, s.unknownFields, RETIRING],
+    ['router image listed', IMAGE, LISTS, null],
+    ['router image rebuilt on the same release, listed', { ...IMAGE, sha256: '7'.repeat(64) }, LISTS, null],
+    ['router image rollback listed', { ...IMAGE, from: '9'.repeat(64) }, LISTS, null],
+    ['router image not listed', { ...IMAGE, sha256: '9'.repeat(64) }, LISTS, s.notListed('router image 25.12.6 for glinet_gl-mt6000')],
+    ['router image listed for another release', { ...IMAGE, version: '25.12.5' }, LISTS, s.otherHash('router image 25.12.5 for glinet_gl-mt6000')],
+    ['router image for another board', { ...IMAGE, board: 'glinet_gl-mt3000' }, LISTS, s.notListed('router image 25.12.6 for glinet_gl-mt3000')],
+    ['router image through an inherited key', { ...IMAGE, board: 'constructor', sha256: 'name' }, LISTS, s.notListed('router image 25.12.6 for constructor')],
+    ['router image with no upload time', { ...IMAGE, published: 'yesterday' }, LISTS, s.badPublished],
+    ['router image missing its upload time', { kind: 'router_image', board: IMAGE.board, version: IMAGE.version, sha256: IMAGE.sha256 }, LISTS, s.unknownFields],
+    ['router image with no list loaded', IMAGE, {}, s.notListed('router image 25.12.6 for glinet_gl-mt6000')],
+    ['network bundle listed', NET, LISTS, null],
+    ['network bundle rollback listed', { ...NET, from: '0.8.0' }, LISTS, null],
+    ['network bundle with another hash', { ...NET, sha256: 'c'.repeat(64) }, LISTS, s.otherHash('network bundle 0.7.0')],
+    ['network bundle not listed', { ...NET, version: '0.8.0' }, LISTS, s.notListed('network bundle 0.8.0')],
+    ['network bundle naming a board', { ...NET, board: 'glinet_gl-mt6000' }, LISTS, s.unknownFields],
     ['firmware without a hash', { kind: 'firmware', fw_kind: 'shelly', model: 'Plus1PM', version: '1.7.1' }, LISTS, s.unknownFields],
 ]) {
     test(`refusal: ${name}`, async () => {
@@ -91,6 +111,18 @@ test('facts: a manifest shows the digits to compare first, in fours', () => {
 
 test('facts: a rollback shows what it leaves', () => {
     assert.deepEqual(facts({ ...CORE, from: '0.21.0' }).at(-1), [s.from, '0.21.0']);
+});
+
+test('facts: a router image shows its board, release, upload time and hash', () => {
+    assert.deepEqual(facts(IMAGE), [[s.what, s.router('glinet_gl-mt6000')], [s.version, s.ourImage('25.12.6')], [s.published, when('1796774400')], [s.hash, `sha256:${'8'.repeat(64)}`]]);
+});
+
+test('facts: a router image\'s rollback shows the hash it leaves', () => {
+    assert.deepEqual(facts({ ...IMAGE, from: '9'.repeat(64) }).at(-1), [s.from, `sha256:${'9'.repeat(64)}`]);
+});
+
+test('leaving: a network bundle\'s rollback leaves a version', () => {
+    assert.equal(leaving({ ...NET, from: '0.8.0' }), '0.8.0');
 });
 
 test('facts: a jump shows its router and OpenWrt\'s own build, with no hash', () => {

@@ -64,6 +64,10 @@ jobs:
           mkdir -p site/h
           git show "$LISTS:h/c.json" > site/h/c.json
           git show "$LISTS:h/f.json" > site/h/f.json
+          # the router lists until onboarding's first upload makes them: empty, so nothing on them is approved
+          for list in r n; do
+            git show "$LISTS:h/$list.json" > "site/h/$list.json" 2>/dev/null || echo '{}' > "site/h/$list.json"
+          done
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
