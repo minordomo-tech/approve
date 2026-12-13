@@ -19,6 +19,9 @@
   "Mini1G4": {
    "2.2.0": "sha256:7371ccb881a05a99dbaf3f77db42196ebdb4178d5ed80b5371acf69ce9005a83"
   },
+  "Mini1PMG4": {
+   "2.2.1": "sha256:767c3080dc673c4b7dc01cf9a786506f071c53de7333218f70b3fbe80d33ed72"
+  },
   "PlugMG3": {
    "2.2.0": "sha256:55c409778bb71fbdba49ec49a5e3eaa7a1f6562777edeba6f7dbd02648b2742a"
   },
