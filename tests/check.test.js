@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { canonical, challenge, facts, leaving, refusal, when } from '../site/check.js';
+import { canonical, challenge, facts, integrationsNote, integrationsOf, leaving, parseIntegrations, refusal, when } from '../site/check.js';
 import { strings } from '../site/strings.js';
 
 const vectors = JSON.parse(readFileSync(new URL('./vectors.json', import.meta.url))).payloads;
@@ -10,6 +10,9 @@ const s = strings.check;
 const CORE = { kind: 'core', version: '0.20.0', sha256: 'a'.repeat(64) };
 const FIRMWARE = { kind: 'firmware', fw_kind: 'shelly', model: 'Plus1PM', version: '1.7.1', hash: `sha256:${'b'.repeat(64)}` };
 const MANIFEST = { kind: 'manifest', user_id: 'u', sha256: 'c'.repeat(64), previous_sha256: 'd'.repeat(64) };
+const SCHEDULER = 'scheduler@265402315:nielsfaber/scheduler-component';
+const MOVED = 'scheduler@265402316:minordomo-tech/scheduler-component';
+const TAPO = 'tapo_control@203385658:JurajNyiri/HomeAssistant-Tapo-Control';
 const JUMP = { kind: 'firmware', fw_kind: 'openwrt_release', model: 'glinet_gl-mt6000', version: '26.03.0' };
 const ITEM = { kind: 'release', ref: 'glinet_gl-mt6000/26.03.0', hash: null };
 const NOW = 1796774400e3;
@@ -47,6 +50,13 @@ for (const [name, payload, lists, expected, item, now] of [
     ['firmware through an inherited key', { ...FIRMWARE, model: 'constructor', version: 'name' }, LISTS, s.notListed('shelly firmware name for constructor')],
     ['manifest', MANIFEST, LISTS, null],
     ['manifest with a bad hash', { ...MANIFEST, sha256: 'C'.repeat(64) }, LISTS, s.badHash],
+    ['manifest with its integrations', { ...MANIFEST, custom_integrations: `${MOVED};${TAPO}`, previous_custom_integrations: SCHEDULER }, LISTS, null],
+    ['manifest with no integration', { ...MANIFEST, custom_integrations: '', previous_custom_integrations: '' }, LISTS, null],
+    ['manifest whose house set is unknown', { ...MANIFEST, custom_integrations: TAPO }, LISTS, null],
+    ['manifest with a house set and no new one', { ...MANIFEST, previous_custom_integrations: SCHEDULER }, LISTS, s.badIntegrations],
+    ['manifest with integrations unsorted', { ...MANIFEST, custom_integrations: `${TAPO};${SCHEDULER}` }, LISTS, s.badIntegrations],
+    ['manifest with a domain twice', { ...MANIFEST, custom_integrations: `${SCHEDULER};${MOVED}` }, LISTS, s.badIntegrations],
+    ['manifest with a bad previous set', { ...MANIFEST, custom_integrations: '', previous_custom_integrations: 'x@0:a/b' }, LISTS, s.badIntegrations],
     ['an unknown kind', { kind: 'other', version: '1' }, LISTS, s.unknownKind],
     ['a field it does not show', { ...CORE, note: 'x' }, LISTS, s.unknownFields],
     ['a field missing', { kind: 'core', version: '0.20.0' }, LISTS, s.unknownFields],
@@ -136,3 +146,41 @@ test('facts: a retirement shows its house and its hub token\'s hash', () => {
 test('when: a retirement\'s time is the instant its seconds name', () => {
     assert.equal(when('1796774400'), new Date(Date.UTC(2026, 11, 9)).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }));
 });
+
+for (const [name, text, expected] of [
+    ['none', '', []],
+    ['one', TAPO, [{ domain: 'tapo_control', id: '203385658', repository: 'JurajNyiri/HomeAssistant-Tapo-Control' }]],
+    ['a trailing separator', `${TAPO};`, null],
+    ['an id with a leading zero', 'a@0123:o/r', null],
+    ['no repository', 'a@1:', null],
+    ['a markup domain', '<b>@1:o/r', null],
+    ['a path in the repository', 'a@1:o/r/../x', null],
+]) {
+    test(`parseIntegrations: ${name}`, () => {
+        assert.deepEqual(parseIntegrations(text), expected);
+    });
+}
+
+test('integrationsOf: a push that names none shows none', () => {
+    assert.equal(integrationsOf(MANIFEST), null);
+});
+
+test('integrationsOf: new, changed and removed against what the house runs', () => {
+    const shown = integrationsOf({ ...MANIFEST, custom_integrations: `a@1:o/a;${MOVED};${TAPO}`, previous_custom_integrations: `a@1:o/a;b@2:o/b;${SCHEDULER}` });
+    assert.equal(shown.compared, true);
+    assert.deepEqual(shown.rows.map(({ domain, mark }) => [domain, mark]), [['a', null], ['b', 'removed'], ['scheduler', 'changed'], ['tapo_control', 'new']]);
+    assert.deepEqual(shown.rows[2].was, { domain: 'scheduler', id: '265402315', repository: 'nielsfaber/scheduler-component' });
+    assert.deepEqual(integrationsNote(shown), { text: s.installsCode, warn: true });
+});
+
+for (const [name, now, before, expected] of [
+    ['unknown house set', TAPO, undefined, { text: s.cannotCompare, warn: true }],
+    ['unchanged', SCHEDULER, SCHEDULER, { text: s.unchanged, warn: false }],
+    ['only a removal', '', SCHEDULER, { text: s.onlyRemoves, warn: false }],
+    ['a repository renamed', 'scheduler@265402315:nielsfaber/scheduler', SCHEDULER, { text: s.installsCode, warn: true }],
+]) {
+    test(`integrationsNote: ${name}`, () => {
+        const payload = { ...MANIFEST, custom_integrations: now, ...(before === undefined ? {} : { previous_custom_integrations: before }) };
+        assert.deepEqual(integrationsNote(integrationsOf(payload)), expected);
+    });
+}

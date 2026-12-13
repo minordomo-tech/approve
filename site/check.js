@@ -7,7 +7,8 @@ const s = strings.check;
 const FIELDS = {
     core: { needed: ['kind', 'version', 'sha256'], optional: ['from'] },
     firmware: { needed: ['kind', 'fw_kind', 'model', 'version', 'hash'], optional: ['from'] },
-    manifest: { needed: ['kind', 'user_id', 'sha256', 'previous_sha256'], optional: [] },
+    // the custom integrations the push leaves the house with, and those it runs now if the app knew them (minordomo-vps#779)
+    manifest: { needed: ['kind', 'user_id', 'sha256', 'previous_sha256'], optional: ['custom_integrations', 'previous_custom_integrations'] },
     retire: { needed: ['kind', 'user_id', 'hub_token_sha256', 'retired_at'], optional: [] },
     // our router image: `published`, when it reached the VPS, orders images of one OpenWrt release; `from`, the sha256 it leaves
     router_image: { needed: ['kind', 'board', 'version', 'sha256', 'published'], optional: ['from'] },
@@ -25,6 +26,8 @@ const RELEASE = 'openwrt_release';
 // OpenWrt's list holds its release candidates too: a house jumps only to a final release
 const FINAL = /^\d+\.\d+\.\d+$/;
 const JUMP = { needed: ['kind', 'fw_kind', 'model', 'version'], optional: [] };
+// domain@repository_id:owner/repo, as minordomo-vps writes each entry: sorted by domain, joined by `;`
+const INTEGRATION = /^([a-z0-9_]{1,64})@([1-9][0-9]{0,19}):([A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100})$/;
 // the digits of a manifest's hash its operator compares with the onboarding app's (onboarding#492)
 export const PREFIX = 20;
 
@@ -84,11 +87,56 @@ function unlisted(payload, lists) {
     // nothing outside the VPS holds a house's hub token: the house checks the hash against its own
     if (payload.kind === 'retire') return RETIRE.every(([key, form]) => form.test(payload[key])) ? null : s.badRetire;
     if (jump(payload)) return FINAL.test(payload.version) && (lists.openwrt ?? []).includes(payload.version) ? null : s.notOpenwrt(payload.version);
-    if (payload.kind === 'manifest') return SHA256.test(payload.sha256) ? null : s.badHash;
+    if (payload.kind === 'manifest') return manifestRefusal(payload);
     if (payload.kind === 'router_image' && !/^[1-9][0-9]*$/.test(payload.published)) return s.badPublished;
     const [listed, given] = LISTED[payload.kind](payload, lists);
     if (listed === undefined) return s.notListed(title(payload));
     return listed === given ? null : s.otherHash(title(payload));
+}
+
+function manifestRefusal(payload) {
+    if (!SHA256.test(payload.sha256)) return s.badHash;
+    const integrations = Object.hasOwn(payload, 'custom_integrations');
+    if (Object.hasOwn(payload, 'previous_custom_integrations') && !integrations) return s.badIntegrations;
+    const lists = ['custom_integrations', 'previous_custom_integrations'].filter((key) => Object.hasOwn(payload, key));
+    return lists.every((key) => parseIntegrations(payload[key])) ? null : s.badIntegrations;
+}
+
+// `text`'s entries, or null when it is not the canonical list: one entry per domain, sorted
+export function parseIntegrations(text) {
+    if (text === '') return [];
+    const entries = text.split(';').map((entry) => INTEGRATION.exec(entry));
+    if (entries.some((entry) => !entry)) return null;
+    const domains = entries.map(([, domain]) => domain);
+    if (domains.some((domain, at) => at > 0 && domain <= domains[at - 1])) return null;
+    return entries.map(([, domain, id, repository]) => ({ domain, id, repository }));
+}
+
+// A manifest push's custom integrations, each marked against what the house runs now, from the payload alone;
+// null when the push names none. `compared` is false when the house's current set is not known.
+export function integrationsOf(payload) {
+    if (!Object.hasOwn(payload, 'custom_integrations')) return null;
+    const now = parseIntegrations(payload.custom_integrations);
+    const compared = Object.hasOwn(payload, 'previous_custom_integrations');
+    if (!compared) return { compared, rows: now.map((entry) => ({ ...entry, mark: null })) };
+    const before = new Map(parseIntegrations(payload.previous_custom_integrations).map((entry) => [entry.domain, entry]));
+    const rows = now.map((entry) => markOf(entry, before.get(entry.domain)));
+    const kept = new Set(now.map(({ domain }) => domain));
+    const removed = [...before.values()].filter(({ domain }) => !kept.has(domain)).map((entry) => ({ ...entry, mark: 'removed' }));
+    return { compared, rows: [...rows, ...removed].sort((a, b) => (a.domain < b.domain ? -1 : 1)) };
+}
+
+// The line under the list: why to look, or that there is nothing to look at; `warn` when it is a warning.
+export function integrationsNote({ compared, rows }) {
+    if (!compared) return { text: s.cannotCompare, warn: true };
+    if (rows.some(({ mark }) => mark === 'new' || mark === 'changed')) return { text: s.installsCode, warn: true };
+    return { text: rows.some(({ mark }) => mark === 'removed') ? s.onlyRemoves : s.unchanged, warn: false };
+}
+
+function markOf(entry, was) {
+    if (!was) return { ...entry, mark: 'new' };
+    if (was.id === entry.id && was.repository === entry.repository) return { ...entry, mark: null };
+    return { ...entry, mark: 'changed', was };
 }
 
 // what a list holds for the payload's item, and what the payload names in its place

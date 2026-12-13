@@ -1,6 +1,6 @@
 // approve.minordomo.es: /#<token> approves one item with an approval passkey, once the page has checked it;
 // /register#<grant> registers one (minordomo-vps#674). Every element is built with textContent, never markup.
-import { challenge, facts, jump, leaving, refusal, title } from './check.js';
+import { challenge, facts, integrationsNote, integrationsOf, jump, leaving, refusal, title } from './check.js';
 import { createPasskey, notUsed, passkeysWork, usePasskey } from './passkey.js';
 import { strings } from './strings.js';
 
@@ -169,8 +169,33 @@ function show(token, asked, message) {
     const dl = h('dl', { className: 'approve__facts' }, ...rows.map(([term, value]) => h('div', {},
         h('dt', { className: 'k-hint', textContent: term }), h('dd', { className: 'k-mono', textContent: value }))));
     const button = h('button', { type: 'button', className: 'k-btn k-btn--primary', disabled: !passkeysWork(), textContent: i.sign });
-    card(heading, hint(bodyOf(payload)), dl, message, button, passkeysWork() ? null : hint(i.unsupported));
+    card(heading, hint(bodyOf(payload)), dl, integrations(payload), message, button, passkeysWork() ? null : hint(i.unsupported));
     button.addEventListener('click', () => sign(token, asked, what, button, message));
+}
+
+const c = strings.check;
+const PILLS = { new: 'k-pill--warn', changed: 'k-pill--warn', removed: 'k-pill--unknown' };
+
+// A manifest push's custom integrations, each marked against what the house runs now (minordomo-vps#779)
+function integrations(payload) {
+    const shown = payload.kind === 'manifest' ? integrationsOf(payload) : null;
+    if (!shown) return null;
+    const items = shown.rows.length ? shown.rows.map(integration) : [h('li', { className: 'k-hint', textContent: c.noIntegrations })];
+    const note = integrationsNote(shown);
+    const line = note.warn ? h('div', { className: 'k-notice' }, h('p', { textContent: note.text })) : hint(note.text);
+    const heading = h('h2', { className: 'approve__subtitle', id: 'approve-integrations', textContent: c.integrations });
+    const list = h('ul', { className: 'approve__integrations' }, ...items);
+    list.setAttribute('aria-labelledby', 'approve-integrations');
+    return h('section', { className: 'approve__section' }, heading, list, line);
+}
+
+function integration(row) {
+    const what = h(row.mark === 'removed' ? 's' : 'span', { className: 'approve__integration' },
+        h('span', { className: 'k-mono approve__domain', textContent: row.domain }),
+        h('span', { className: 'k-mono k-hint', textContent: c.entry(row.repository, row.id) }));
+    const pill = row.mark ? h('span', { className: `k-pill ${PILLS[row.mark]}`, textContent: c.marks[row.mark] }) : null;
+    const was = row.was ? h('span', { className: 'k-mono k-hint', textContent: c.was(row.was.repository, row.was.id) }) : null;
+    return h('li', {}, h('div', { className: 'approve__row' }, what, pill), was);
 }
 
 function bodyOf(payload) {

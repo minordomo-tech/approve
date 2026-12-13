@@ -47,6 +47,49 @@
     }
 }
 
+/* A manifest push's custom integrations: one per line, its mark beside it */
+.approve__section {
+    display: grid;
+    gap: var(--k-space-3);
+}
+
+.approve__subtitle {
+    margin: 0;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+}
+
+.approve__integrations {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: var(--k-space-3);
+}
+
+.approve__integrations li {
+    display: grid;
+    gap: 2px;
+    overflow-wrap: anywhere;
+}
+
+.approve__row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--k-space-3);
+}
+
+.approve__integration {
+    display: grid;
+    gap: 2px;
+}
+
+.approve__section .k-notice {
+    margin: 0;
+}
+
 .approve__logo {
     width: 32px;
     height: 32px;
