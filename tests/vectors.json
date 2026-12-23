@@ -1,5 +1,5 @@
 {
-	"about": "minordomo-core's #748 vectors, tests/unitary/domain/fixtures/approvals.json's payloads, as the houses check an approval; then eight of this repo's, made with the same json.dumps: a router's branch jump, which names no hash (minordomo-core#780), a house's retirement (minordomo-vps#598), four of our router images and network bundles, forward and rolled back (minordomo-vps#746), two for JSON's escapes and for keys sorted by code point, and a manifest push with its custom integrations (minordomo-vps#779).",
+	"about": "minordomo-core's #748 vectors, tests/unitary/domain/fixtures/approvals.json's payloads, as the houses check an approval; then nine of this repo's, made with the same json.dumps: a router's branch jump, which names no hash (minordomo-core#780), a house's retirement (minordomo-vps#598), four of our router images and network bundles, forward and rolled back (minordomo-vps#746), two for JSON's escapes and for keys sorted by code point, a manifest push with its custom integrations (minordomo-vps#779), and a house's resume after a hold (minordomo-vps#863).",
 	"payloads": [
 		{
 			"payload": {
@@ -148,6 +148,16 @@
 			},
 			"canonical": "{\"custom_integrations\":\"scheduler@265402316:minordomo-tech/scheduler-component;tapo_control@203385658:JurajNyiri/HomeAssistant-Tapo-Control\",\"kind\":\"manifest\",\"previous_custom_integrations\":\"scheduler@265402315:nielsfaber/scheduler-component\",\"previous_sha256\":\"2222222222222222222222222222222222222222222222222222222222222222\",\"sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"user_id\":\"c0ffee00-0000-4000-8000-000000000001\"}",
 			"challenge": "3i8uZZ811Zzunw-SqDaU0Rm6-7B0LsznLB5wCKDBE6k"
+		},
+		{
+			"payload": {
+				"kind": "clear_hold",
+				"user_id": "c0ffee00-0000-4000-8000-000000000001",
+				"hub_token_sha256": "505a8c497606f899f72232a403399922417b7ca910dd96f341a44d1658a22a8f",
+				"at": "1796774400"
+			},
+			"canonical": "{\"at\":\"1796774400\",\"hub_token_sha256\":\"505a8c497606f899f72232a403399922417b7ca910dd96f341a44d1658a22a8f\",\"kind\":\"clear_hold\",\"user_id\":\"c0ffee00-0000-4000-8000-000000000001\"}",
+			"challenge": "wAMTkmyptn1KfoihdHCFMMcTk2jBHw96wq_dCna38ps"
 		}
 	]
 }

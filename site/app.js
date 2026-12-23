@@ -201,6 +201,7 @@ function integration(row) {
 function bodyOf(payload) {
     if (payload.kind === 'manifest') return i.manifestBody;
     if (payload.kind === 'retire') return i.retireBody;
+    if (payload.kind === 'clear_hold') return i.clearHoldBody;
     return jump(payload) ? i.jumpBody : i.body;
 }
 

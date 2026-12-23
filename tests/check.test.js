@@ -18,6 +18,8 @@ const ITEM = { kind: 'release', ref: 'glinet_gl-mt6000/26.03.0', hash: null };
 const NOW = 1796774400e3;
 const RETIRE = { kind: 'retire', user_id: 'c0ffee00-0000-4000-8000-000000000001', hub_token_sha256: 'e'.repeat(64), retired_at: '1796774400' };
 const RETIRING = { kind: 'retire', ref: RETIRE.user_id, hash: null };
+const CLEAR = { kind: 'clear_hold', user_id: RETIRE.user_id, hub_token_sha256: 'e'.repeat(64), at: '1796774400' };
+const CLEARING = { kind: 'clear_hold', ref: CLEAR.user_id, hash: null };
 const IMAGE = { kind: 'router_image', board: 'glinet_gl-mt6000', version: '25.12.6', sha256: '8'.repeat(64), published: '1796774400' };
 const NET = { kind: 'router_net', version: '0.7.0', sha256: 'b'.repeat(64) };
 const LISTS = {
@@ -88,6 +90,17 @@ for (const [name, payload, lists, expected, item, now] of [
     ['retirement an hour ahead', RETIRE, {}, null, RETIRING, NOW - 3600e3],
     ['retirement past an hour ahead', RETIRE, {}, s.staleRetire(when(RETIRE.retired_at)), RETIRING, NOW - 3600e3 - 1000],
     ['retirement rolled back', { ...RETIRE, from: 'x' }, {}, s.unknownFields, RETIRING],
+    ['hold\'s clear', CLEAR, {}, null, CLEARING],
+    ['hold\'s clear a month old', CLEAR, {}, null, CLEARING, NOW + 30 * 24 * 3600e3],
+    ['hold\'s clear of another house than its ref', { ...CLEAR, user_id: 'c0ffee00-0000-4000-8000-000000000002' }, {}, s.otherRef, CLEARING],
+    ['hold\'s clear with no ref', CLEAR, {}, s.otherRef, undefined],
+    ['hold\'s clear as a retirement', CLEAR, {}, s.otherRef, { ...CLEARING, kind: 'retire' }],
+    ['hold\'s clear with a hash beside it', CLEAR, {}, s.otherRef, { ...CLEARING, hash: 'sha256:00' }],
+    ['hold\'s clear of a house no house is', { ...CLEAR, user_id: 'C0FFEE' }, {}, s.badClearHold, { ...CLEARING, ref: 'C0FFEE' }],
+    ['hold\'s clear with a bad hash', { ...CLEAR, hub_token_sha256: 'E'.repeat(64) }, {}, s.badClearHold, CLEARING],
+    ['hold\'s clear at no time', { ...CLEAR, at: '1.5e9' }, {}, s.badClearHold, CLEARING],
+    ['hold\'s clear missing its hold', { kind: 'clear_hold', user_id: CLEAR.user_id, hub_token_sha256: CLEAR.hub_token_sha256 }, {}, s.unknownFields, CLEARING],
+    ['hold\'s clear rolled back', { ...CLEAR, from: 'x' }, {}, s.unknownFields, CLEARING],
     ['retirement missing its hash', { kind: 'retire', user_id: RETIRE.user_id }, {}, s.unknownFields, RETIRING],
     ['router image listed', IMAGE, LISTS, null],
     ['router image rebuilt on the same release, listed', { ...IMAGE, sha256: '7'.repeat(64) }, LISTS, null],
@@ -117,6 +130,10 @@ test('refusal: a challenge other than its own item’s', async () => {
 
 test('facts: a manifest shows the digits to compare first, in fours', () => {
     assert.deepEqual(facts({ ...MANIFEST, sha256: '0123456789abcdef0123'.padEnd(64, 'f') })[1], [s.compare(20), '0123 4567 89ab cdef 0123']);
+});
+
+test('facts: a hold\'s clear shows its house, when its updates stopped and its hub token', () => {
+    assert.deepEqual(facts(CLEAR), [[s.house, CLEAR.user_id], [s.heldSince, when('1796774400')], [s.hubToken, `sha256:${'e'.repeat(64)}`]]);
 });
 
 test('facts: a rollback shows what it leaves', () => {
