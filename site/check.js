@@ -10,6 +10,8 @@ const FIELDS = {
     // the custom integrations the push leaves the house with, and those it runs now if the app knew them (minordomo-vps#779)
     manifest: { needed: ['kind', 'user_id', 'sha256', 'previous_sha256'], optional: ['custom_integrations', 'previous_custom_integrations'] },
     retire: { needed: ['kind', 'user_id', 'hub_token_sha256', 'retired_at'], optional: [] },
+    // a house's resume after a hold: that hold, by its `at` (minordomo-core#1078)
+    clear_hold: { needed: ['kind', 'user_id', 'hub_token_sha256', 'at'], optional: [] },
     // our router image: `published`, when it reached the VPS, orders images of one OpenWrt release; `from`, the sha256 it leaves
     router_image: { needed: ['kind', 'board', 'version', 'sha256', 'published'], optional: ['from'] },
     // our routers' network bundle: `from`, the version it leaves
@@ -17,6 +19,9 @@ const FIELDS = {
 };
 const SHA256 = /^[0-9a-f]{64}$/;
 const RETIRE = [['user_id', /^[a-z0-9-]+$/], ['hub_token_sha256', /^[0-9a-f]{64}$/], ['retired_at', /^[1-9][0-9]*$/]];
+const CLEAR_HOLD = [['user_id', /^[a-z0-9-]+$/], ['hub_token_sha256', /^[0-9a-f]{64}$/], ['at', /^[1-9][0-9]*$/]];
+// a house's own items, which the server names by the house: a retirement and a hold's clear
+const OWN = { retire: RETIRE, clear_hold: CLEAR_HOLD };
 // a retirement approved is one made just now: from a day before the browser's clock to an hour past it, for clocks that drift
 const HOUR = 3600e3;
 const OLDEST = 24 * HOUR;
@@ -76,16 +81,18 @@ export async function refusal(payload, asked, lists, item = {}, now = Date.now()
     return unlisted(payload, lists) ?? stale(payload, now);
 }
 
-// the item a jump or a retirement is, as minordomo-vps builds its ref; the other kinds' refs are not checked
+// the item a jump, a retirement or a hold's clear is, as minordomo-vps builds its ref; the other kinds' refs are not checked
 function named(payload, item) {
     if (jump(payload)) return item.kind === 'release' && item.ref === `${payload.model}/${payload.version}` && item.hash === null;
-    if (payload.kind === 'retire') return item.kind === 'retire' && item.ref === payload.user_id && item.hash === null;
+    if (Object.hasOwn(OWN, payload.kind)) return item.kind === payload.kind && item.ref === payload.user_id && item.hash === null;
     return true;
 }
 
 function unlisted(payload, lists) {
     // nothing outside the VPS holds a house's hub token: the house checks the hash against its own
     if (payload.kind === 'retire') return RETIRE.every(([key, form]) => form.test(payload[key])) ? null : s.badRetire;
+    // a hold's `at` names the hold, which may be days old: the house checks it against its own
+    if (payload.kind === 'clear_hold') return CLEAR_HOLD.every(([key, form]) => form.test(payload[key])) ? null : s.badClearHold;
     if (jump(payload)) return FINAL.test(payload.version) && (lists.openwrt ?? []).includes(payload.version) ? null : s.notOpenwrt(payload.version);
     if (payload.kind === 'manifest') return manifestRefusal(payload);
     if (payload.kind === 'router_image' && !/^[1-9][0-9]*$/.test(payload.published)) return s.badPublished;
@@ -161,6 +168,7 @@ export function title(payload) {
     if (payload.kind === 'core') return `core ${payload.version}`;
     if (jump(payload)) return s.jump(payload.model, payload.version);
     if (payload.kind === 'retire') return s.retire(payload.user_id);
+    if (payload.kind === 'clear_hold') return s.clearHold(payload.user_id);
     if (payload.kind === 'firmware') return s.firmware(payload.fw_kind, payload.model, payload.version);
     if (payload.kind === 'router_image') return s.routerImage(payload.board, payload.version);
     if (payload.kind === 'router_net') return s.routerNet(payload.version);
@@ -179,6 +187,7 @@ export function facts(payload) {
         ];
     }
     if (payload.kind === 'retire') return [[s.house, payload.user_id], [s.retiredAt, when(payload.retired_at)], [s.hubToken, `sha256:${payload.hub_token_sha256}`]];
+    if (payload.kind === 'clear_hold') return [[s.house, payload.user_id], [s.heldSince, when(payload.at)], [s.hubToken, `sha256:${payload.hub_token_sha256}`]];
     if (jump(payload)) return [[s.what, s.router(payload.model)], [s.version, s.openwrt(payload.version)], [s.hash, s.ownBuild]];
     const rows = ROWS[payload.kind](payload);
     return Object.hasOwn(payload, 'from') ? [...rows, [s.from, leaving(payload)]] : rows;
