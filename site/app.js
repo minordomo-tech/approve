@@ -46,6 +46,14 @@ function alert() {
     return Object.assign(element, { say: (text) => Object.assign(element, { textContent: text, hidden: !text }) });
 }
 
+// The link's token has left the address bar, so reloading the page would lose it: this asks again with it.
+function notLoaded(message, text, again) {
+    const button = h('button', { type: 'button', className: 'k-btn', textContent: strings.retry });
+    button.addEventListener('click', again);
+    message.say(text);
+    message.after(button);
+}
+
 async function api(path, body) {
     let response;
     try {
@@ -91,7 +99,7 @@ async function register(grant) {
     try {
         offered = await api('/api/v1/approve/register/options', { grant });
     } catch (e) {
-        return e.status === 400 || e.status === 422 ? nothing() : message.say(strings.failed(strings.loadingWhat, e.message));
+        return e.status === 400 || e.status === 422 ? nothing() : notLoaded(message, strings.failed(strings.loadingWhat, e.message), () => register(grant));
     }
     const name = h('input', { className: 'k-input', type: 'text', id: 'name', name: 'name', required: true, maxLength: 40, value: device(navigator.userAgent) });
     name.setAttribute('aria-describedby', 'name-hint approve-error');
@@ -132,14 +140,14 @@ async function approve(token) {
     try {
         asked = await api('/api/v1/approve/item/options', { token });
     } catch (e) {
-        return e.status === 404 || e.status === 422 ? nothing() : message.say(strings.failed(strings.loadingWhat, e.message));
+        return e.status === 404 || e.status === 422 ? nothing() : notLoaded(message, strings.failed(strings.loadingWhat, e.message), () => approve(token));
     }
     const { payload } = asked;
     let lists;
     try {
         lists = await listsFor(payload);
     } catch (e) {
-        return message.say(strings.failed(jump(payload) ? i.openwrtWhat : i.listsWhat, e.message));
+        return notLoaded(message, strings.failed(jump(payload) ? i.openwrtWhat : i.listsWhat, e.message), () => approve(token));
     }
     const why = await refusal(payload, asked.options?.challenge, lists, asked);
     if (why) return card(i.heading, message.say(why));
