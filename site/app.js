@@ -48,8 +48,12 @@ function alert() {
 
 // The link's token has left the address bar, so reloading the page would lose it: this asks again with it.
 function notLoaded(message, text, again) {
-    const button = h('button', { type: 'button', className: 'k-btn', textContent: strings.retry });
-    button.addEventListener('click', again);
+    const button = h('button', { type: 'button', id: 'retry', className: 'k-btn', textContent: strings.retry });
+    button.addEventListener('click', async () => {
+        await again();
+        // the focus was on the button this one replaces
+        document.getElementById('retry')?.focus();
+    });
     message.say(text);
     message.after(button);
 }
