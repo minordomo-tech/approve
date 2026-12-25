@@ -5,6 +5,7 @@ export const strings = {
     unreachable: 'the server did not answer',
     nothing: 'There is nothing to show on this page',
     loadingWhat: 'Loading this page',
+    retry: 'Try again',
     register: {
         title: 'Add an approval passkey',
         body: (who) => `For ${who}. It only approves updates for the houses: it never signs you in to the panel.`,

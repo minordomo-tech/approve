@@ -46,6 +46,18 @@ function alert() {
     return Object.assign(element, { say: (text) => Object.assign(element, { textContent: text, hidden: !text }) });
 }
 
+// The link's token has left the address bar, so reloading the page would lose it: this asks again with it.
+function notLoaded(message, text, again) {
+    const button = h('button', { type: 'button', id: 'retry', className: 'k-btn', textContent: strings.retry });
+    button.addEventListener('click', async () => {
+        await again();
+        // the focus was on the button this one replaces
+        document.getElementById('retry')?.focus();
+    });
+    message.say(text);
+    message.after(button);
+}
+
 async function api(path, body) {
     let response;
     try {
@@ -91,7 +103,7 @@ async function register(grant) {
     try {
         offered = await api('/api/v1/approve/register/options', { grant });
     } catch (e) {
-        return e.status === 400 || e.status === 422 ? nothing() : message.say(strings.failed(strings.loadingWhat, e.message));
+        return e.status === 400 || e.status === 422 ? nothing() : notLoaded(message, strings.failed(strings.loadingWhat, e.message), () => register(grant));
     }
     const name = h('input', { className: 'k-input', type: 'text', id: 'name', name: 'name', required: true, maxLength: 40, value: device(navigator.userAgent) });
     name.setAttribute('aria-describedby', 'name-hint approve-error');
@@ -132,14 +144,14 @@ async function approve(token) {
     try {
         asked = await api('/api/v1/approve/item/options', { token });
     } catch (e) {
-        return e.status === 404 || e.status === 422 ? nothing() : message.say(strings.failed(strings.loadingWhat, e.message));
+        return e.status === 404 || e.status === 422 ? nothing() : notLoaded(message, strings.failed(strings.loadingWhat, e.message), () => approve(token));
     }
     const { payload } = asked;
     let lists;
     try {
         lists = await listsFor(payload);
     } catch (e) {
-        return message.say(strings.failed(jump(payload) ? i.openwrtWhat : i.listsWhat, e.message));
+        return notLoaded(message, strings.failed(jump(payload) ? i.openwrtWhat : i.listsWhat, e.message), () => approve(token));
     }
     const why = await refusal(payload, asked.options?.challenge, lists, asked);
     if (why) return card(i.heading, message.say(why));
@@ -226,6 +238,11 @@ async function sign(token, asked, what, button, message) {
 // The fragment, which the browser never sends: read, then dropped from the address bar.
 const secret = location.hash.slice(1);
 history.replaceState(null, '', location.pathname);
+// Another link opened in this tab changes only the fragment, which loads nothing by itself.
+// Not while a passkey is being created or used, whose answer must still be shown: that link opens on a reload.
+window.addEventListener('hashchange', () => {
+    if (!main.querySelector('[aria-busy]')) location.reload();
+});
 // Framed, a page elsewhere could have the browser sign for it: this page shows nothing there.
 if (window.top !== window.self) main.replaceChildren();
 else if (!secret) nothing();
