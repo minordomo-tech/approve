@@ -236,6 +236,11 @@ async function sign(token, asked, what, button, message) {
 // The fragment, which the browser never sends: read, then dropped from the address bar.
 const secret = location.hash.slice(1);
 history.replaceState(null, '', location.pathname);
+// Another link opened in this tab changes only the fragment, which loads nothing by itself.
+// Not while a passkey is being created or used, whose answer must still be shown: that link opens on a reload.
+window.addEventListener('hashchange', () => {
+    if (!main.querySelector('[aria-busy]')) location.reload();
+});
 // Framed, a page elsewhere could have the browser sign for it: this page shows nothing there.
 if (window.top !== window.self) main.replaceChildren();
 else if (!secret) nothing();
