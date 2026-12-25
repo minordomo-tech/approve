@@ -82,6 +82,7 @@ export const strings = {
         marks: { new: 'New', changed: 'Changed', removed: 'Removed' },
         installsCode: 'This push installs or changes code from GitHub that runs inside the client’s Home Assistant, with full control of it. Approve it only after checking each new or changed repository.',
         cannotCompare: 'What the house runs now is not known, so nothing is marked. Compare this list with the onboarding app before approving.',
+        unnamedIntegrations: 'The server did not say which custom integrations this push leaves, so none is shown. One it installs runs inside the client’s Home Assistant, with full control of it. Compare them in the onboarding app before approving.',
         unchanged: 'It changes none of the house’s custom integrations.',
         onlyRemoves: 'It only removes custom integrations: it installs nothing new.',
         badPublished: 'This image’s upload time is not a time. Do not approve it.',

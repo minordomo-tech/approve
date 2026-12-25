@@ -174,16 +174,18 @@ function show(token, asked, message) {
 }
 
 const c = strings.check;
+const warning = (text) => h('div', { className: 'k-notice' }, h('p', { textContent: text }));
 const PILLS = { new: 'k-pill--warn', changed: 'k-pill--warn', removed: 'k-pill--unknown' };
 
 // A manifest push's custom integrations, each marked against what the house runs now (minordomo-vps#779)
 function integrations(payload) {
-    const shown = payload.kind === 'manifest' ? integrationsOf(payload) : null;
-    if (!shown) return null;
+    if (payload.kind !== 'manifest') return null;
+    const shown = integrationsOf(payload);
+    const heading = h('h2', { className: 'approve__subtitle', id: 'approve-integrations', textContent: c.integrations });
+    if (!shown) return h('section', { className: 'approve__section' }, heading, warning(c.unnamedIntegrations));
     const items = shown.rows.length ? shown.rows.map(integration) : [h('li', { className: 'k-hint', textContent: c.noIntegrations })];
     const note = integrationsNote(shown);
-    const line = note.warn ? h('div', { className: 'k-notice' }, h('p', { textContent: note.text })) : hint(note.text);
-    const heading = h('h2', { className: 'approve__subtitle', id: 'approve-integrations', textContent: c.integrations });
+    const line = note.warn ? warning(note.text) : hint(note.text);
     const list = h('ul', { className: 'approve__integrations' }, ...items);
     list.setAttribute('aria-labelledby', 'approve-integrations');
     return h('section', { className: 'approve__section' }, heading, list, line);
